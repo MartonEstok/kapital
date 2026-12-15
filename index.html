@@ -292,26 +292,26 @@ button{font-family:inherit}
 <div id="names" hidden></div>
 <script>
 /* ===================== ADATOK ===================== */
-const G={brown:{c:"#955436",n:"Ibéria–Benelux",t:"#fff"},cyan:{c:"#aae0fa",n:"Atlanti-szigetek",t:"#111"},pink:{c:"#d93a96",n:"Nyugat-Európa",t:"#fff"},orange:{c:"#f7941d",n:"Alpok",t:"#111"},red:{c:"#ed1b24",n:"Közép-Európa",t:"#fff"},yellow:{c:"#fef200",n:"Skandinávia",t:"#111"},green:{c:"#1fb25a",n:"Riviéra",t:"#fff"},blue:{c:"#0072bb",n:"Nagy fővárosok",t:"#fff"},
-mint:{c:"#34e4c0",n:"Balti-államok",t:"#111"},purple:{c:"#7030a0",n:"Kelet-Európa",t:"#fff"},slate:{c:"#4a4f57",n:"Délkelet-Európa",t:"#fff"},teal:{c:"#0f7c66",n:"Távol-Kelet",t:"#fff"},rail:{c:"#2b2b2b",n:"vasút",t:"#fff"}};
+const G={brown:{c:"#955436",n:"Balkán",t:"#fff"},cyan:{c:"#aae0fa",n:"Balti-államok",t:"#111"},pink:{c:"#d93a96",n:"Kelet-Közép-Európa",t:"#fff"},orange:{c:"#f7941d",n:"Duna-vidék",t:"#111"},red:{c:"#ed1b24",n:"Közép-Európa",t:"#fff"},yellow:{c:"#fef200",n:"Benelux",t:"#111"},green:{c:"#1fb25a",n:"Nyugat-Európa",t:"#fff"},blue:{c:"#0072bb",n:"Atlanti-part",t:"#fff"},
+mint:{c:"#34e4c0",n:"Nem uniós Európa",t:"#111"},purple:{c:"#7030a0",n:"Közel-Kelet",t:"#fff"},slate:{c:"#4a4f57",n:"Ázsia",t:"#fff"},teal:{c:"#0f7c66",n:"Világvárosok",t:"#fff"},rail:{c:"#2b2b2b",n:"vasút",t:"#fff"}};
 const NT=44;
 const T=[
 {k:"start",n:"START"},
-{k:"p",n:"Lisszabon",p:60,g:"brown"},{k:"ch",n:"Szerencse"},{k:"p",n:"Luxemburg",p:60,g:"brown"},{k:"r",n:"MÁV",p:200,g:"rail"},
-{k:"p",n:"Dublin",p:100,g:"cyan"},{k:"p",n:"Brüsszel",p:100,g:"cyan"},
+{k:"p",n:"Szófia",p:60,g:"brown"},{k:"ch",n:"Szerencse"},{k:"p",n:"Bukarest",p:60,g:"brown"},{k:"r",n:"MÁV",p:200,g:"rail"},
+{k:"p",n:"Vilnius",p:100,g:"cyan"},{k:"p",n:"Riga",p:100,g:"cyan"},
 {k:"jail",n:"Börtön (csak látogatás)"},
-{k:"p",n:"Amszterdam",p:140,g:"pink"},{k:"ch",n:"Szerencse"},{k:"p",n:"Koppenhága",p:140,g:"pink"},{k:"p",n:"Madrid",p:160,g:"pink"},
-{k:"p",n:"Bern",p:180,g:"orange"},{k:"p",n:"Bécs",p:180,g:"orange"},
+{k:"p",n:"Tallinn",p:140,g:"pink"},{k:"ch",n:"Szerencse"},{k:"p",n:"Varsó",p:140,g:"pink"},{k:"p",n:"Budapest",p:160,g:"pink"},
+{k:"p",n:"Bécs",p:180,g:"orange"},{k:"p",n:"Zágráb",p:180,g:"orange"},
 {k:"park",n:"Nyereményjáték"},
-{k:"p",n:"Prága",p:220,g:"red"},{k:"ch",n:"Szerencse"},{k:"p",n:"Budapest",p:220,g:"red"},{k:"p",n:"Varsó",p:240,g:"red"},
-{k:"p",n:"Stockholm",p:280,g:"yellow"},{k:"p",n:"Oslo",p:280,g:"yellow"},
+{k:"p",n:"Prága",p:220,g:"red"},{k:"ch",n:"Szerencse"},{k:"p",n:"Berlin",p:220,g:"red"},{k:"p",n:"Róma",p:240,g:"red"},
+{k:"p",n:"Amszterdam",p:280,g:"yellow"},{k:"p",n:"Brüsszel",p:280,g:"yellow"},
 {k:"gojail",n:"Menj a börtönbe!"},
-{k:"p",n:"Helsinki",p:300,g:"green"},{k:"p",n:"Monaco",p:300,g:"green"},{k:"r",n:"BSZKRT",p:200,g:"rail"},
-{k:"p",n:"Róma",p:380,g:"blue"},{k:"p",n:"Berlin",p:420,g:"blue"},{k:"p",n:"Párizs",p:480,g:"blue"},
-{k:"p",n:"Tallinn",p:500,g:"mint",st:1},{k:"p",n:"Riga",p:520,g:"mint",st:1},{k:"p",n:"Vilnius",p:540,g:"mint",st:1},{k:"r",n:"HÉV",p:200,g:"rail",st:1},
-{k:"p",n:"Zágráb",p:600,g:"purple",st:2},{k:"p",n:"Belgrád",p:620,g:"purple",st:2},{k:"p",n:"Krakkó",p:660,g:"purple",st:2},{k:"bal",n:"Balaton",st:2},
-{k:"p",n:"Ankara",p:720,g:"slate",st:3},{k:"p",n:"Athén",p:760,g:"slate",st:3},{k:"r",n:"VOLÁN",p:200,g:"rail",st:3},{k:"tok",n:"Tokaj",st:3},
-{k:"p",n:"Dubaj",p:850,g:"teal",st:4},{k:"p",n:"Szöul",p:900,g:"teal",st:4},{k:"tax",n:"Adó",a:200,st:4},{k:"ch",n:"Szerencse",st:4}
+{k:"p",n:"Párizs",p:300,g:"green"},{k:"p",n:"Madrid",p:300,g:"green"},{k:"r",n:"BSZKRT",p:200,g:"rail"},
+{k:"p",n:"Dublin",p:380,g:"blue"},{k:"p",n:"Lisszabon",p:420,g:"blue"},{k:"p",n:"Dabas",p:480,g:"blue"},
+{k:"p",n:"Belgrád",p:500,g:"mint",st:1},{k:"p",n:"Szarajevó",p:520,g:"mint",st:1},{k:"p",n:"Kijev",p:540,g:"mint",st:1},{k:"r",n:"HÉV",p:200,g:"rail",st:1},
+{k:"p",n:"Ankara",p:600,g:"purple",st:2},{k:"p",n:"Kairó",p:620,g:"purple",st:2},{k:"p",n:"Delhi",p:660,g:"purple",st:2},{k:"bal",n:"Balaton",st:2},
+{k:"p",n:"Dubaj",p:720,g:"slate",st:3},{k:"p",n:"Szingapúr",p:760,g:"slate",st:3},{k:"r",n:"VOLÁN",p:200,g:"rail",st:3},{k:"tok",n:"Tokaj",st:3},
+{k:"p",n:"Tokió",p:850,g:"teal",st:4},{k:"p",n:"New York",p:900,g:"teal",st:4},{k:"tax",n:"Adó",a:200,st:4},{k:"ch",n:"Szerencse",st:4}
 ];
 const SIDE={top:[1,2,3,28,4,5,32,6,36,40],right:[8,9,10,29,11,33,12,13,37,41],bottom:[15,16,17,30,18,34,19,20,38,42],left:[22,31,23,24,35,25,39,26,27,43]};
 T.forEach(t=>{t.st=t.st||0;});
