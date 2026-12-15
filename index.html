@@ -420,9 +420,12 @@ body::before{opacity:1;background:repeating-linear-gradient(135deg,transparent 0
 kbd,.btn[data-a]::after,#snd::after,.sh-x::after{}
 .btn[data-a=roll]::after,.btn[data-a=end]::after,.btn[data-a=spin]::after,.btn[data-a=buy]::after,.btn[data-a=pass]::after,.btn[data-a=bld]::after,.btn[data-a=deal]::after,.btn[data-a=loan]::after,.btn[data-a=stk]::after,#snd::after,.sh-x::after,#sheet .btn:not(.back):not(:disabled)::before{
  font-family:var(--cond);font-weight:600;font-size:.62em;letter-spacing:.04em;text-transform:none;line-height:1;padding:.22em .5em;margin-left:.55em;border-radius:.3em;background:var(--paper);color:var(--ink);border:.1em solid var(--ink);box-shadow:0 .12em 0 rgba(0,0,0,.35);opacity:.92;flex:none}
-.btn[data-a=roll]::after,.btn[data-a=end]::after,.btn[data-a=spin]::after{content:"Szóköz"}
-.btn[data-a=buy]::after{content:"Enter"}.btn[data-a=pass]::after{content:"Esc"}
+.btn[data-a=roll]::after,.btn[data-a=end]::after,.btn[data-a=spin]::after{content:"Space"}
+.btn[data-a=buy]::after{content:"Enter"}.btn[data-a=pass]::after{content:"Space"}
 .btn[data-a=bld]::after{content:"E"}.btn[data-a=deal]::after{content:"A"}.btn[data-a=loan]::after{content:"H"}.btn[data-a=stk]::after{content:"T"}
+html[data-lang=en] .btn[data-a=bld]::after{content:"B"}html[data-lang=en] .btn[data-a=deal]::after{content:"N"}html[data-lang=en] .btn[data-a=loan]::after{content:"L"}html[data-lang=en] .btn[data-a=stk]::after{content:"S"}
+html[data-lang=en] #sheet::after{content:"Keys: numbers = choose · Esc = close"}
+#lng span{opacity:.55}#lng span.on{opacity:1;font-weight:700;text-decoration:underline}
 #snd::after{content:"M";margin-left:.45em}
 .sh-x::after{content:"Esc";margin-left:.4em}.sh-x{width:auto;min-width:2.2em;padding:0 .6em;display:inline-flex;align-items:center;justify-content:center}
 #sheet{counter-reset:kk}
@@ -468,7 +471,7 @@ kbd,.btn[data-a]::after,#snd::after,.sh-x::after{}
  <div id="side">
   <div id="players"></div>
   <div id="action"></div>
-  <div id="logbox"><div id="logbar"><span>Napló</span><b id="rt"></b><b id="xp"></b><b id="evc" hidden></b><button id="snd" type="button"></button><button id="nw2" type="button"></button></div><div id="log"></div></div>
+  <div id="logbox"><div id="logbar"><span>Napló</span><b id="rt"></b><b id="xp"></b><b id="evc" hidden></b><button id="snd" type="button"></button><button id="lng" type="button" title="Language / Nyelv"></button><button id="nw2" type="button"></button></div><div id="log"></div></div>
   <div id="sheet" hidden></div>
  </div>
 </div>
@@ -1572,13 +1575,11 @@ document.addEventListener("keydown",e=>{
   if(k==="Escape")b=q(".sh-x","#sheet")||q('[data-a="shx"]',"#sheet")||q(".btn.back","#sheet");
   else if(/^[1-9]$/.test(k)){const l=[...document.querySelectorAll("#sheet .btn:not(.back)")].filter(x=>!x.disabled);b=l[+k-1]||null;}
  }else{
-  if(k===" ")b=q('[data-a="roll"]')||q('[data-a="end"]')||q('[data-a="spin"]');
+  const en=window.__lang&&window.__lang()==="en",LT=en?{b:"bld",n:"deal",l:"loan",s:"stk"}:{e:"bld",a:"deal",h:"loan",t:"stk"};
+  if(k===" ")b=q('[data-a="roll"]')||q('[data-a="end"]')||q('[data-a="spin"]')||q('[data-a="pass"]');
   else if(k==="Enter")b=q('[data-a="buy"]');
   else if(k==="Escape")b=q('[data-a="pass"]');
-  else if(k==="e")b=q('[data-a="bld"]');
-  else if(k==="a")b=q('[data-a="deal"]');
-  else if(k==="h")b=q('[data-a="loan"]');
-  else if(k==="t")b=q('[data-a="stk"]');
+  else if(LT[k])b=q('[data-a="'+LT[k]+'"]');
  }
  if(k==="m"&&!b&&$("#win").hidden){b=$("#snd");}
  if(!b||(busy&&b.id!=="snd"&&!b.matches(".sh-x,[data-a=shx],.btn.back")))return;
@@ -1600,4 +1601,176 @@ buildBoard();
 (function(){const mp=matchMedia("(min-width:700px) and (max-aspect-ratio:1/1)"),ml=matchMedia("(min-width:900px) and (min-height:600px) and (min-aspect-ratio:1/1)"),fn=()=>{const pl=$("#players"),app=$("#app"),side=$("#side");if(ml.matches)$("#boardwrap").appendChild(pl);else if(mp.matches)app.insertBefore(pl,$("#boardwrap"));else side.insertBefore(pl,side.firstChild);};fn();[mp,ml].forEach(m=>{if(m.addEventListener)m.addEventListener("change",fn);else m.addListener(fn);});})();
 init();
 </script>
-</body></html>
+<script>
+/* ===================== NYELV / LANGUAGE (HU/EN) ===================== */
+(function(){
+const LK="kapital_lang";
+let lang="hu";try{lang=localStorage.getItem(LK)==="en"?"en":"hu";}catch(e){}
+const RX=[
+[/^A tábla 5 START-áthaladásnál bővül \(mindkét játékos együtt\)\. Eddig: (.+)\. Bővülés: 5\., 10\., 15\., 20\.$/,"The board expands at the 5th START pass (both players combined). So far: $1. Expansions: 5th, 10th, 15th, 20th."],
+[/^(.+) ellenajánlata: (.+), (.+)%, (.+) kör, zálog: (.+)\.$/,"$1's counter-offer: $2, $3%, $4 turns, collateral: $5."],
+[/^(.+) ajánlata: (.+), ár (.+)\.$/,"$1's offer: $2, price $3."],
+[/^(.+) börtönben van, kimarad\.$/,"$1 is in jail and misses the turn."],
+[/^(.+) ellenajánlata: (.+)\.$/,"$1's counter-offer: $2."],
+[/^(.+) börtönbe kerül, a következő körét kihagyja\.$/,"$1 goes to jail and skips the next turn."],
+[/^(.+) börtönkártyát használt, ezért nem kerül börtönbe!$/,"$1 used a jail card and stays out of jail!"],
+[/^(.+) dob: (.+)$/,"$1 rolls: $2"],
+[/^(.+) megvette: (.+)$/,"$1 bought $2"],
+[/^(.+) nem tudja fizetni a hitelrészletet \((.+)\)\. Segíts!$/,"$1 can't pay the loan instalment ($2). Help!"],
+[/^(.+) osztalékot kapott a részvényeiért: \+(.+)\.$/,"$1 received dividends on shares: +$2."],
+[/^(.+) nem tud fizetni (.+?)-et \((.+)\)\. Segíts!$/,"$1 can't pay $2 ($3). Help!"],
+[/^(.+) nem tud fizetni (.+?)-et \((.+)\)\. Csőd!$/,"$1 can't pay $2 ($3). Bankrupt!"],
+[/^(.+) törlesztett \((.+)\): (.+), ebből kamat (.+)\. Hátralék: (.+)\.$/,"$1 repaid ($2): $3, of which interest $4. Remaining: $5."],
+[/^(.+) (kölcsönt kér|kölcsönt ajánl): (.+), (.+)% \/ kör, (.+) kör, zálog: (.+)\.$/,(m,a,k,b,c,d,e)=>`${a} ${k==="kölcsönt kér"?"asks for a loan":"offers a loan"}: ${b}, ${c}% / turn, ${d} turns, collateral: ${e}.`],
+[/^(.+) eladott egy házat a banknak: (.+) \(\+(.+)\)\.$/,"$1 sold a house to the bank: $2 (+$3)."],
+[/^(.+) eladta a banknak: (.+) \(\+(.+)\)\.$/,"$1 sold $2 to the bank (+$3)."],
+[/^(.+) licitál: (.+)\.$/,"$1 bids: $2."],
+[/^(.+) passzolt\.$/,"$1 passed."],
+[/^(.+) Esemény: (.+) \((.+)\), a bérleti díj ×(.+) a következő 4 START-áthaladásig\.$/,"$1 Event: $2 ($3), rent ×$4 for the next 4 START passes."],
+[/^(.+) eladó: (.+)\.$/,"$1 for sale: $2."],
+[/^(.+): a bankkamat marad (.+)% \((plafon|padló)\)\.$/,(m,a,b,c)=>`${a}: bank rate stays ${b}% (${c==="plafon"?"cap":"floor"}).`],
+[/^(.+): bankkamat (.+)% → (.+)%\.(.*)$/,(m,a,b,c,d)=>`${a}: bank rate ${b}% → ${c}%.${d?" Variable-rate loans change too.":""}`],
+[/^A tábla bővült \((.+)\): \+(.+) új mező: (.+)\.$/,"The board expanded ($1): +$2 new fields: $3."],
+[/^Adó: −(.+)$/,"Tax: −$1"],
+[/^Az esemény véget ért: (.+) \((.+)\)\.$/,"Event ended: $1 ($2)."],
+[/^Az árverést (.+) nyerte: (.+), (.+)\.$/,"$1 won the auction: $2, $3."],
+[/^Megállapodtak: (.+) megvette (.+)-t (.+)-ért (.+)-tól\.$/,"Deal: $1 bought $2 for $3 from $4."],
+[/^Megállapodtak: (.+) kölcsönad (.+)-et \((.+)%, (.+) kör\), zálog: (.+)\.$/,"Deal: $1 lends $2 ($3%, $4 turns), collateral: $5."],
+[/^Nyereményjáték: (.+) börtönkártyát nyert\.$/,"Prize game: $1 won a jail card."],
+[/^Nyereményjáték: (.+) nyert (.+)-t!$/,"Prize game: $1 won $2!"],
+[/^Nyereményjáték: ingyen ház, (.+) \((.+)\. szint\)!$/,"Prize game: free house, $1 (level $2)!"],
+[/^Saját mező: (.+)\.$/,"Own field: $1."],
+[/^Árverés indul: (.+)\. (.+) licitálhat először\.$/,"Auction starts: $1. $2 may bid first."],
+[/^📈 Piaci esemény: (.+), (.+)\.$/,"📈 Market event: $1, $2."],
+[/^(.+) átment a STARTon: \+(.+)$/,"$1 passed START: +$2"],
+[/^(.+) pontosan a STARTra lépett: \+(.+)$/,"$1 landed exactly on START: +$2"],
+[/^Szerencsekártya: (.+)$/,"Chance card: $1"],
+[/^Szülinapod van: (.+) fizet 50-et\.$/,"It's your birthday: $1 pays 50."],
+[/^Fizess 50-et (.+)-(?:nak|nek)\.$/,"Pay $1 50."],
+[/^Javítási költség: 40 × (.+) ház\.$/,"Repair costs: 40 × $1 houses."],
+[/^Kamatemelés! A bankkamat most (.+)\.$/,"Rate hike! The bank rate is now $1."],
+[/^Kamatcsökkentés! A bankkamat most (.+)\.$/,"Rate cut! The bank rate is now $1."],
+[/^(.+) kezd!$/,"$1 starts!"],
+[/^(.+) kimarad$/,"$1 misses a turn"],
+[/^(.+) nyert!$/,"$1 wins!"],
+[/^(.+) köre$/,"$1's turn"],
+[/^Kezdődik a játék! Mindketten 1500-at kaptok, a kezdőt sorsolás döntötte el: (.+)\.$/,"The game begins! You each get 1500; the starting player was drawn: $1."],
+[/^A tábla 5\., 10\., 15\. és 20\. START-áthaladás után bővül \(\+4 mező mindig\)\. Ide számít mindkét játékos\.$/,"The board expands after the 5th, 10th, 15th and 20th START pass (+4 fields each time). Both players count."],
+[/^BŐVÜL A TÁBLA! \+(.+) MEZŐ$/,"THE BOARD EXPANDS! +$1 FIELDS"],
+[/^START! \+(.+)$/,"START! +$1"],
+[/^KAMAT ([▲▼]) (.+)$/,"RATE $1 $2"],
+[/^🏠 Építkezés · pénz: (.+)$/,"🏠 Build · cash: $1"],
+[/^📈 Tőzsde · pénz: (.+)$/,"📈 Stocks · cash: $1"],
+[/^🏦 Hitel · (.+)$/,"🏦 Loan · $1"],
+[/^🔨 Árverés · (.+)$/,"🔨 Auction · $1"],
+[/^Kamat (.+)%$/,"Interest $1%"],
+[/^(\d+) vasút birtokában$/,"Owning $1 railway(s)"],
+[/^(.+) \(szint (\d+)\/3, bérlet (.+)\)$/,"$1 (level $2/3, rent $3)"],
+[/^\+ ház (.+)$/,"+ house $1"],[/^Ház \+(.+)$/,"House +$1"],[/^Eladom \+(.+)$/,"Sell +$1"],[/^Végtörleszt (.+)$/,"Repay in full $1"],
+[/^Tulajdonos: (.+)$/,"Owner: $1"],[/^Ár: (.+)$/,"Price: $1"],[/^Ház ára: (.+)$/,"House cost: $1"],[/^Listaár: (.+)\. Aktuális licit: (.+)\.$/,"List price: $1. Current bid: $2."],
+[/^Most (.+) jön \(pénze (.+)\)\. Add át a készüléket\. Ha passzol(.*)$/,(m,a,b,c)=>`Now it's ${a}'s turn (cash ${b}). Pass the device. If they pass${c.replace(/^, (.+) nyer (.+)-ért\.?$/,(x,w,v)=>`, ${w} wins for ${v}.`).replace(/^, és a másik sem licitál, a mező eladatlan marad\.?$/,", and the other doesn't bid, the field stays unsold.")}`],
+[/^Most (.+) dönt \((.+) ajánlata\)\. Add át a (telefont|készüléket)\.$/,"Now $1 decides ($2's offer). Pass the device."],
+[/^(.+) eladja (.+)-t (.+)-nek, ár: (.+)$/,"$1 sells $2 to $3, price: $4"],
+[/^(.+)-nek most nincs ennyi pénze\.$/,"$1 doesn't have that much cash right now."],
+[/^A kamat (.+)-nek jár\. Nem fizetés esetén a zálog az övé\.(.*)$/,"Interest goes to $1. If unpaid, the collateral becomes theirs.$2"],
+[/^nálad: (\d+) db · osztalék (.+)\/db$/,"you hold: $1 · dividend $2/share"],
+[/^Zálog \((.+)\)$/,"Collateral ($1)"],
+[/^Ezen a mezőn még legfeljebb (.+) vehető fel/,"At most $1 can still be borrowed on this field"],
+];
+const EX={"ár":"price","kör":"turn","Kör":"Turn","ház":"house","Ház":"House","Bank":"Bank","Fix":"Fixed","Változó":"Variable","Max.":"Max.","Most":"Now","kész":"done","Elad":"Sell","dönt":"decides","Vesz":"Buy","Passz":"Pass","Játékos":"Player","adó":"tax","bérlet":"rent","bírság":"fine","ajándék":"gift","javítás":"repairs","kártya":"card","hitelrészlet":"instalment","vasút":"railway","zálog":"collateral","MEZŐ":"FIELD","Ajánlat":"Offer","Zálog":"Collateral","Összeg":"Amount","Tábla":"Board","Enter":"Enter","Escape":"Esc"};
+const FR=[
+["árfolyama emelkedik","price rises"],["árfolyama esik","price falls"],["(szint","(level"],
+["2× érték","2× value"],[" · érték "," · value "],[" · szabad "," · free "],["/3, bérlet","/3, rent"],["(szint ","(level "],
+["(bírság)","(fine)"],["(bérlet)","(rent)"],["(adó)","(tax)"],["(ajándék)","(gift)"],["(javítás)","(repairs)"],["(hitelrészlet)","(instalment)"],["(fagykár)","(frost)"],
+["Eladnám:","I'd sell:"],["Venném:","I'd buy:"],["(enyém","(mine"],["(másiké","(theirs"],[", szint ",", level "],["korai törlesztés","early repayment"],["% fix ·","% fixed ·"],["Változó","Variable"],["pénz:","cash:"],["Bábu színe","Token colour"],["🔒 zálog, LTV","🔒 collateral, LTV"],["tartozás ","debt "],["Hátralék","Remaining"],["hátralék","remaining"],
+["Árverés","Auction"],["árverés","auction"],
+["Kezdjük!","Let's start!"],["Új játék","New game"],["Kik játszotok?","Who is playing?"],["Játékos","Player"],
+["Napló","Log"],["Hang: be","Sound: on"],["Hang: ki","Sound: off"],["Dobás","Roll"],["Megveszem","Buy"],["Kihagyom","Skip"],["Kör vége","End turn"],["Építkezés","Build"],["Alku","Negotiate"],["Hitel","Loan"],["Tőzsde","Stocks"],["Pörgesd meg!","Spin!"],
+["Koppints a pörgetéshez!","Tap to spin!"],["NYEREMÉNYJÁTÉK","PRIZE WHEEL"],["SZABAD","FREE"],["ingyen","free"],
+["MAGYARORSZÁG","HUNGARY"],["SZERENCSE","CHANCE"],["Szerencse","Chance"],["Adó","Tax"],["látogatás","visiting"],["NYEREMÉNY","PRIZE"],["JÁTÉK","GAME"],["BÖRTÖNBE!","TO JAIL!"],["MENJ A","GO"],["BÖRTÖN!","JAIL!"],["BÖRTÖN","JAIL"],["Börtön (csak látogatás)","Jail (just visiting)"],["Balaton","Lake Balaton"],["Tokaj","Tokaj"],
+["TULAJDONI LAP · ","TITLE DEED · "],["Telek bérlete","Site rent"],["Teljes színcsoporttal","With full colour set"],["1 házzal","With 1 house"],["2 házzal","With 2 houses"],["3 házzal","With 3 houses"],["Házzal nem építhető be","Cannot be built on"],["Tulajdonos:","Owner:"],["🔒 Zálog: tartozás","🔒 Collateral: debt"],["🔒 zálogban","🔒 pledged"],["🔒 Zálog (LTV)","🔒 Collateral (LTV)"],
+["Balkán","BALKANS"],["Balti-államok","BALTICS"],["Kelet-Közép-Európa","EAST-CENTRAL EUROPE"],["Duna-vidék","DANUBE REGION"],["Közép-Európa","CENTRAL EUROPE"],["Nyugat-Európa","WESTERN EUROPE"],["Atlanti-part","ATLANTIC COAST"],["Nem uniós Európa","NON-EU EUROPE"],["Közel-Kelet","MIDDLE EAST"],["Ázsia","ASIA"],["Világvárosok","WORLD CITIES"],["VASÚT","RAILWAY"],
+["BALKÁN","BALKANS"],["BALTI-ÁLLAMOK","BALTICS"],["KELET-KÖZÉP-EURÓPA","EAST-CENTRAL EUROPE"],["DUNA-VIDÉK","DANUBE REGION"],["KÖZÉP-EURÓPA","CENTRAL EUROPE"],["NYUGAT-EURÓPA","WESTERN EUROPE"],["ATLANTI-PART","ATLANTIC COAST"],["NEM UNIÓS EURÓPA","NON-EU EUROPE"],["KÖZEL-KELET","MIDDLE EAST"],["ÁZSIA","ASIA"],["VILÁGVÁROSOK","WORLD CITIES"],
+["Szófia","Sofia"],["Bukarest","Bucharest"],["Varsó","Warsaw"],["Bécs","Vienna"],["Zágráb","Zagreb"],["Prága","Prague"],["Róma","Rome"],["Amszterdam","Amsterdam"],["Brüsszel","Brussels"],["Párizs","Paris"],["Lisszabon","Lisbon"],["Belgrád","Belgrade"],["Szarajevó","Sarajevo"],["Kijev","Kyiv"],["Kairó","Cairo"],["Dubaj","Dubai"],["Szingapúr","Singapore"],["Tokió","Tokyo"],
+["Ajánlat küldése","Send offer"],["Ellenajánlat","Counter-offer"],["Elfogadom","Accept"],["Elutasítom","Reject"],["Felveszem","Take it"],["Kérés elküldése","Send request"],["Kölcsönt ajánlok","I offer a loan"],["Kölcsönt kérek","I ask for a loan"],["Kölcsönajánlat","Loan offer"],["Kölcsön a másiktól","Loan from the other player"],["Mentőhitel a banktól","Rescue loan from the bank"],["Eladás a banknak","Sell to the bank"],["Nem fizetek:","I won't pay:"],["elvész","is lost"],["Csőd: feladom","Bankrupt: I give up"],
+["← Vissza","← Back"],["← vissza","← back"],["📊 Statisztika","📊 Statistics"],["Statisztika","Statistics"],["Gratulálok, a másik játékos csődbe ment.","Congratulations, the other player went bankrupt."],["nyert!","wins!"],
+["Végső vagyon","Final net worth"],["Készpénz","Cash"],["Ingatlanok értéke","Property value"],["Részvények értéke","Share value"],["Birtokolt mezők","Fields owned"],["Bérleti bevétel","Rent income"],["Bérleti kiadás","Rent paid"],["Osztalék","Dividends"],["Nyeremény (kerék)","Prize wheel winnings"],["Épített házak","Houses built"],["Felvett hitel","Loans taken"],["nettó vagyon az idő függvényében","net worth over time"],["START-áthaladás:","START passes:"],
+["Alapkamat","Base rate"],["Annuitás","Annuity"],["Csak kamat","Interest only"],["Zálogaim (LTV = tartozás / érték)","My collateral (LTV = debt / value)"],["Tartozásaim","My debts"],["Hiteleim","My loans"],["Kiadott kölcsöneim","Loans I gave"],["Nincs tartozásod.","You have no debts."],["Futamidő","Term"],["Törlesztés","Repayment"],["Zálog","Collateral"],["Kamat %/kör","Interest %/turn"],["Kamat %","Interest %"],["Összeg","Amount"],["5 kör","5 turns"],["10 kör","10 turns"],["15 kör","15 turns"],
+["/ kör","/ turn"],["kör ·","turns ·"],[" kör,"," turns,"],["kör)","turns)"],["Törlesztve","Repaid"],["További hitel","More credit"],["további hitel","further credit"],
+["Nincs ennyi pénzed.","You don't have that much cash."],["Legalább 10 kell.","At least 10 is needed."],["Nincs szabad zálog.","No free collateral."],["Nincs szabad zálogként használható mező.","No field available as collateral."],["Nincs olyan meződ, amire még felvehető hitel (nincs mező, vagy mind a 2-szeres értékig terhelt).","You have no field to borrow against (no field, or all are loaded up to 2× value)."],["nincs szabad zálog","no free collateral"],["nincs (fedezet nélküli)","none (unsecured)"],
+["Építeni egy teljes színcsoport birtokában lehet.","You can only build when you own a full colour set."],["Nincs eladható meződ vagy házad.","You have no field or house to sell."],["Még nincs eladott mező, amiről alkudni lehetne.","No field has been bought yet that could be negotiated."],["Vasút mezőkre nem építhető ház. Gyorsan többször is koppinthatsz.","No houses on railway fields."],
+["Alku","Negotiation"],["Eladom","Sell"],["eladó","for sale"],
+["Biztos? Új játék indul","Sure? A new game starts"],["Piaci esemény","Market event"],["Esemény:","Event:"],["Fesztivál","Festival"],["Útfelújítás","Roadworks"],["Turistaáradat","Tourist rush"],["Olajár-ugrás","Oil price jump"],["Bankadó","Bank tax"],["Gyógyszer-áttörés","Drug breakthrough"],["Hálózatkiesés","Network outage"],["Gazdasági fellendülés","Economic boom"],["Recesszió","Recession"],["Jegybanki döntés","Central bank decision"],
+["minden árfolyam emelkedik","all prices rise"],["minden árfolyam esik","all prices fall"],["árfolyama","price"],["Árfolyam","Price"],["osztalék","dividend"],["db ·","pcs ·"],["Osztalék: minden START-áthaladáskor részvényenként az árfolyam 6%-a. Az árfolyam minden START-áthaladáskor mozog, az események is hatnak rá.","Dividend: at every START pass, 6% of the price per share. Prices move at every START pass, and events affect them too."],
+["JÓ ÉVJÁRAT +200","GOOD VINTAGE +200"],["FAGYKÁR −80","FROST −80"],["NYARALÁS +100","HOLIDAY +100"],["INGYEN HÁZ!","FREE HOUSE!"],["BÖRTÖNKÁRTYA!","JAIL CARD!"],["BÖRTÖNKÁRTYA","JAIL CARD"],["CSŐD!","BANKRUPT!"],["ZÁLOG ELVESZETT!","COLLATERAL LOST!"],["SEGÍTS!","HELP!"],["MENTŐHITEL","RESCUE LOAN"],["KÖLCSÖN","LOAN"],["HITEL KIFIZETVE!","LOAN REPAID!"],["ÁRVERÉS!","AUCTION!"],["HITEL","LOAN"],["KAMAT","RATE"],
+["Nyereményt kaptál: +150","You won a prize: +150"],["Parkolási bírság: −80","Parking fine: −80"],["Menj a STARTra: +200","Go to START: +200"],["Utazz a Belvárosba (V. ker.)!","Travel to Downtown (district V)!"],["Börtönbe kerülsz, a következő körödet kihagyod.","You go to jail and skip your next turn."],["Börtönbe kellett volna menned, de a börtönkártyád megmentett!","You should have gone to jail, but your jail card saved you!"],["Lépj vissza 3 mezőt.","Move back 3 fields."],["Lépj előre 3 mezőt.","Move forward 3 fields."],["Adó-visszatérítés: +100","Tax refund: +100"],["Lottó főnyeremény: +250","Lottery jackpot: +250"],
+["A kölcsönajánlatot elutasították.","The loan offer was rejected."],["Az alku meghiúsult.","The deal fell through."],["Balaton: nyaralás, +100.","Balaton: holiday, +100."],["Nyereményjáték! Pörgesd meg a kereket.","Prize game! Spin the wheel."],["START mező.","START field."],["Senki sem licitált, a mező eladatlan marad.","Nobody bid, the field stays unsold."],["Tokaj: fagykár, −80.","Tokaj: frost damage, −80."],["Tokaj: kiváló évjárat, +200.","Tokaj: excellent vintage, +200."],["A korábbi mentést nem lehetett betölteni, ezért új játék indult.","The earlier save could not be loaded, so a new game started."],["A tábla teljesen kinyílt.","The board is fully open."],
+["🆘 Segíts! folyamatban","🆘 Help! in progress"],["🆘 Segíts!","🆘 Help!"],["🤝 Alku","🤝 Negotiation"],["📈 Piaci esemény:","📈 Market event:"],["🏦 Kamat","🏦 Rate"],["🏚️ Eladás a banknak","🏚️ Sell to the bank"],
+["ház: negyed ár, mező: fél ár","house: quarter price, field: half price"],["szabad keret","free limit"],["fix, 3 kör","fixed, 3 turns"],["köv. részlet","next instalment"],["adós:","debtor:"],["összesen ≈","total ≈"],["Összesen ≈","Total ≈"],["Részlet:","Instalment:"],["a végén","at the end"],["egyben","at once"],["Hitelező:","Lender:"],
+["szürke: eddigi · kék/piros: új · szaggatott: 100%","grey: existing · dark/red: new · dashed: 100%"],["· pótlék 100% fölött +3, 150% fölött +6 pont · bankkamat","· surcharge over 100% +3, over 150% +6 pts · bank rate"],
+["Passz","Pass"],["(kezdő)","(opening)"],["még nincs","none yet"],
+
+["Max.","Max."],["Jegybanki","Central bank"],["Kamatemelés","Rate hike"],["Kamatcsökkentés","Rate cut"],
+["Szerencsekártya:","Chance card:"],["Nyereményjáték","Prize game"]
+];
+FR.sort((a,b)=>b[0].length-a[0].length);
+const rev=new Map(),orig=new WeakMap();
+function tr(t){
+ const tt=t.trim();if(!tt)return t;
+ const i0=t.indexOf(tt),pre=t.slice(0,i0),post=t.slice(i0+tt.length);
+ if(EX[tt])return pre+EX[tt]+post;
+ let s=tt,m;
+ if((m=/^Szerencsekártya: (.+)$/.exec(s)))s="Chance card: "+tr(m[1]);
+ else for(const [re,rp] of RX){if(re.test(s)){s=s.replace(re,rp);break;}}
+ let out=pre+s+post;
+ for(const [a,b] of FR){if(out.includes(a))out=out.split(a).join(b);}
+ return out;
+}
+const skip=n=>{const p=n.parentElement;return !p||/^(SCRIPT|STYLE)$/.test(p.tagName);};
+function doNode(n){
+ if(skip(n))return;
+ const v=n.nodeValue,o=orig.get(n);
+ if(lang==="en"){
+  if(o&&o.en===v)return;
+  const en=tr(v);orig.set(n,{hu:v,en});if(en!==v){obs.disconnect();n.nodeValue=en;connect();}
+ }else{
+  if(o&&o.en===v){obs.disconnect();n.nodeValue=o.hu;connect();orig.delete(n);}
+ }
+}
+const AT=["title","placeholder","aria-label"];
+function doEl(e){
+ if(e.nodeType!==1)return;
+ for(const a of AT){if(!e.hasAttribute||!e.hasAttribute(a))continue;const k="__"+a,v=e.getAttribute(a);
+  if(lang==="en"){if(e[k]&&e[k].en===v)continue;const en=tr(v);e[k]={hu:v,en};if(en!==v){obs.disconnect();e.setAttribute(a,en);connect();}}
+  else if(e[k]&&e[k].en===v){obs.disconnect();e.setAttribute(a,e[k].hu);connect();e[k]=null;}}
+}
+function walk(root){
+ if(root.nodeType===3){doNode(root);return;}
+ if(root.nodeType!==1)return;
+ doEl(root);
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_ALL);let n=w.nextNode();
+ while(n){if(n.nodeType===3)doNode(n);else if(n.nodeType===1)doEl(n);n=w.nextNode();}
+}
+const obs=new MutationObserver(ms=>{
+ for(const m of ms){
+  if(m.type==="characterData")doNode(m.target);
+  else if(m.type==="attributes")doEl(m.target);
+  else m.addedNodes.forEach(walk);
+ }
+});
+function connect(){obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT});}
+function apply(){
+ document.documentElement.lang=lang;document.documentElement.dataset.lang=lang;
+ document.title=lang==="en"?"Kapitál: Old Times Games":"Kapitál: Régi idők játékai";
+ obs.disconnect();walk(document.body);connect();
+ const b=document.getElementById("lng");if(b)b.innerHTML=`<span class="${lang==="hu"?"on":""}">HU</span>/<span class="${lang==="en"?"on":""}">EN</span>`;
+ if(window.__kb)window.__kb();
+}
+window.__lang=()=>lang;window.__tr=tr;
+window.__setLang=l=>{lang=l;try{localStorage.setItem(LK,l);}catch(e){}apply();};
+const lb=document.getElementById("lng");
+if(lb)lb.onclick=()=>window.__setLang(lang==="hu"?"en":"hu");
+apply();
+})();
+
+</script></body></html>
