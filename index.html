@@ -256,12 +256,15 @@ button{font-family:inherit}
 }
 /* iPad fekvő: játékospanelek felül, napló alul, teljes szélességű téglalap tábla */
 @media (min-width:900px) and (min-height:600px) and (min-aspect-ratio:1/1){
- #app{--bh:max(300px,calc(var(--vh) - 4*var(--pad) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 72px - 148px));
+ #app{--bh:max(300px,calc(var(--vh) - 4*var(--pad) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 148px));
   --bw:min(calc(100vw - 2*var(--pad) - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc(var(--bh)*2.4));
   --bs:var(--bh);--bi:calc(var(--bh) - 2*var(--fr));--u:calc(var(--bi)/100);
   --ui:clamp(15px,calc(var(--bh)/38),22px);flex-direction:column;align-items:center;justify-content:flex-start}
- #app>#players{width:100%;flex:none;height:72px;align-items:stretch}
- #app>#players .pp{height:100%}
+ #boardwrap{--n:8;--iw:calc(100% - 2*var(--fr))}
+ #boardwrap>#players{position:absolute;z-index:3;pointer-events:none;left:calc(var(--fr) + var(--iw)/var(--n));width:calc(var(--iw)*(var(--n) - 2)/var(--n));top:calc(var(--fr) + var(--iw)/var(--n) + (var(--iw)*(var(--n) - 2)/var(--n))*.44);height:calc((var(--iw)*(var(--n) - 2)/var(--n))*.3);grid-template-columns:1fr 27% 1fr;gap:0;padding:0 2%;box-sizing:border-box;align-items:center}
+ #boardwrap>#players .pp{pointer-events:auto;grid-row:1;min-height:0}
+ #boardwrap>#players .pp:first-child{grid-column:1}
+ #boardwrap>#players .pp:last-child{grid-column:3}
  #boardwrap{align-self:center;width:var(--bw);height:var(--bh)}
  #side{position:static;width:100%;max-width:none;height:148px;flex:none;flex-direction:row;gap:var(--pad)}
  #side>#action{flex:0 0 38%;justify-content:center;overflow:auto}
@@ -270,7 +273,7 @@ button{font-family:inherit}
  #board .tn.long{font-size:max(9px,calc(var(--tf)*2.15))}
  #sheet{position:fixed;inset:var(--pad);margin:auto;width:min(760px,94vw);height:fit-content;max-height:calc(var(--vh) - 2*var(--pad))}
 }
-.tn.long{font-size:max(7.5px,calc(var(--tf)*1.6))}
+.tn.long{font-size:max(8.5px,calc(var(--tf)*1.5))}
 </style>
 </head>
 <body>
@@ -585,7 +588,7 @@ function buildBoard(){
 }
 function layout(st){
  vst=st;vR=ringFor(st);const n=vR.length/4+1;vn=n;
- const b=$("#board");b.style.setProperty("--n",n);b.style.setProperty("--k",(8/n).toFixed(4));b.style.setProperty("--kt",(.5+4/n).toFixed(4));
+ const b=$("#board");b.style.setProperty("--n",n);$("#boardwrap").style.setProperty("--n",n);b.style.setProperty("--k",(8/n).toFixed(4));b.style.setProperty("--kt",(.5+4/n).toFixed(4));
  const mid=$("#mid");mid.style.gridRow=`2/${n}`;mid.style.gridColumn=`2/${n}`;
  const pos={};vR.forEach((id,i)=>{pos[id]=i;});
  tiles.forEach((el,id)=>{
@@ -1366,7 +1369,7 @@ document.addEventListener("change",e=>{const t=e.target.closest("select[data-f]"
 $("#snd").onclick=()=>{sndOn=!sndOn;try{localStorage.setItem(SKEY,sndOn?"1":"0");}catch(e){}if(sndOn){ac();sfx("click");}renderUI();};
 $("#nw2").onclick=()=>{if(sure)init(true);else{sure=true;renderUI();clearTimeout($("#nw2")._t);$("#nw2")._t=setTimeout(()=>{sure=false;renderUI();},4000);}};
 buildBoard();
-(function(){const mq=matchMedia("(min-width:700px) and (max-aspect-ratio:1/1), (min-width:900px) and (min-height:600px) and (min-aspect-ratio:1/1)"),fn=()=>{const pl=$("#players"),app=$("#app"),side=$("#side");if(mq.matches)app.insertBefore(pl,$("#boardwrap"));else side.insertBefore(pl,side.firstChild);};fn();if(mq.addEventListener)mq.addEventListener("change",fn);else mq.addListener(fn);})();
+(function(){const mp=matchMedia("(min-width:700px) and (max-aspect-ratio:1/1)"),ml=matchMedia("(min-width:900px) and (min-height:600px) and (min-aspect-ratio:1/1)"),fn=()=>{const pl=$("#players"),app=$("#app"),side=$("#side");if(ml.matches)$("#boardwrap").appendChild(pl);else if(mp.matches)app.insertBefore(pl,$("#boardwrap"));else side.insertBefore(pl,side.firstChild);};fn();[mp,ml].forEach(m=>{if(m.addEventListener)m.addEventListener("change",fn);else m.addListener(fn);});})();
 init();
 </script>
 </body></html>
