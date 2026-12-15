@@ -416,6 +416,16 @@ body::before{opacity:1;background:repeating-linear-gradient(135deg,transparent 0
 .ft{font-family:var(--slab)}.ft.pos{color:var(--paper)}.ft.neg{color:#ff8a73}
 .flybill{background:#f3d3c4;border-color:var(--rd)}.flybill::after{border-color:var(--rd)}
 .nmrow .pw{width:2em}
+
+.tx .hs{flex-direction:row!important;gap:calc(var(--t)*.25);min-height:0}
+.tx .hs:empty{display:none}
+.tx .hs svg{width:calc(var(--t)*3);height:calc(var(--t)*3);filter:none}
+.tx .hs svg path{fill:var(--rd);stroke:var(--ink);stroke-width:1.4}
+.tx .hs:not(:empty){background:none;box-shadow:none;padding:0}
+.tile.owned .stamp{width:calc(var(--t)*3.4);height:calc(var(--t)*3.4)}
+.tx:has(.hs:not(:empty)){flex-direction:row;flex-wrap:wrap;align-content:center;justify-content:center;align-items:center;column-gap:calc(var(--t)*.5);row-gap:calc(var(--t)*.15)}
+.tx:has(.hs:not(:empty)) .tn{flex:0 0 100%}
+.tx:has(.hs:not(:empty)) .stamp{width:calc(var(--t)*2.9);height:calc(var(--t)*2.9);border-width:calc(var(--t)*.3)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4em;white-space:nowrap}
 #action .btn{min-height:2.3em;padding:.25em .6em}
 .ic{width:1.15em;height:1.15em;flex:none;margin:0}
@@ -726,9 +736,9 @@ function buildBoard(){
   const corner=[0,7,14,21].includes(i);
   const side=corner?"corner":t.side;
   let inner="";
-  const body=`<div class="tx"><div class="tn${t.n.length>8?" long":""}">${t.n}</div><div class="tp">${t.p}</div><div class="stamp"></div></div><div class="lk">🔒</div>`;
-  if(t.k==="p")inner=`<div class="band" data-g="${t.g}"><div class="hs"></div></div>`+body;
-  else if(t.k==="r")inner=`<div class="band"><span class="tr"><svg class="trm" viewBox="0 0 40 28"><path d="M6 6H34V22H6Z" fill="#f4ead2"/><path d="M9 9H16V15H9ZM18 9H22V15H18ZM24 9H31V15H24Z" fill="#17110e"/><path d="M4 22H36V25H4Z" fill="#f4ead2"/><circle cx="12" cy="25" r="2" fill="#f4ead2"/><circle cx="28" cy="25" r="2" fill="#f4ead2"/><path d="M20 6V1M12 1H28" stroke="#f4ead2" stroke-width="1.6"/></svg></span><div class="hs"></div></div>`+body;
+  const body=`<div class="tx"><div class="tn${t.n.length>8?" long":""}">${t.n}</div><div class="tp">${t.p}</div><div class="stamp"></div><div class="hs"></div></div><div class="lk">🔒</div>`;
+  if(t.k==="p")inner=`<div class="band" data-g="${t.g}"></div>`+body;
+  else if(t.k==="r")inner=`<div class="band"><span class="tr"><svg class="trm" viewBox="0 0 40 28"><path d="M6 6H34V22H6Z" fill="#f4ead2"/><path d="M9 9H16V15H9ZM18 9H22V15H18ZM24 9H31V15H24Z" fill="#17110e"/><path d="M4 22H36V25H4Z" fill="#f4ead2"/><circle cx="12" cy="25" r="2" fill="#f4ead2"/><circle cx="28" cy="25" r="2" fill="#f4ead2"/><path d="M20 6V1M12 1H28" stroke="#f4ead2" stroke-width="1.6"/></svg></span></div>`+body;
   else if(corner){const [ic,l1,l2]=CORNER[t.k];inner=`<div class="tx">${t.k==="jail"?'<div class="jailbars"></div>':`<div class="ci">${ic}</div>`}<b>${l1}</b><b>${l2}</b></div>`;}
   else if(t.k==="ch")inner=`<div class="tx"><svg class="cog q" viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="6" stroke-dasharray="4.7 4.7"/><circle cx="20" cy="20" r="13" fill="currentColor"/><circle cx="20" cy="20" r="8.5" fill="none" stroke="#f4ead2" stroke-width="1.6"/><circle cx="20" cy="20" r="3.2" fill="#f4ead2"/><path d="M20 11.5V28.5M11.5 20H28.5" stroke="#f4ead2" stroke-width="1.6"/></svg><div class="sm">Szerencse</div></div>`;
   else if(t.k==="bal"||t.k==="tok")inner=`<div class="tx"><div class="spi">${t.k==="bal"?`<svg class="spiv" viewBox="0 0 40 28"><path d="M2 8Q8 2 14 8T26 8T38 8M2 16Q8 10 14 16T26 16T38 16M2 24Q8 18 14 24T26 24T38 24" fill="none" stroke="#17110e" stroke-width="3.2" stroke-linecap="round"/></svg>`:`<svg class="spiv" viewBox="0 0 40 40"><circle cx="12" cy="12" r="4.6" fill="#17110e"/><circle cx="20" cy="12" r="4.6" fill="#17110e"/><circle cx="28" cy="12" r="4.6" fill="#17110e"/><circle cx="16" cy="19" r="4.6" fill="#17110e"/><circle cx="24" cy="19" r="4.6" fill="#17110e"/><circle cx="20" cy="26" r="4.6" fill="#17110e"/><circle cx="20" cy="26" r="4.6" fill="#e0644f"/><path d="M20 5V0M20 3Q28 0 31 6" stroke="#17110e" stroke-width="2.4" fill="none"/></svg>`}</div><div class="sm">${t.n}</div></div>`;
@@ -1529,7 +1539,21 @@ document.addEventListener("click",e=>{
  const sf=e.target.closest("[data-f]");
  if(sf&&sf.tagName==="BUTTON"){const k=sf.dataset.f,v=sf.dataset.v;S.lf[k]=(v===""||isNaN(+v))?v:+v;if(k==="tab")S.lf.kind=v==="pl"?"pl":v==="bank"?"bank":"my";renderUI();return;}
  const bt=e.target.closest("[data-a],[data-b]");if(!bt||bt.disabled)return;
- document.addEventListener("pointerdown",()=>{if(sndOn)ac();},true);document.addEventListener("keydown",()=>{if(sndOn)ac();},true);if(sndOn)ac();
+ 
+document.addEventListener("keydown",e=>{
+ const el=document.activeElement,tg=el&&el.tagName;
+ if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||(el&&el.isContentEditable))return;
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(!$("#names").hidden||!$("#win").hidden||!$("#sheet").hidden||busy)return;
+ const q=sel=>{const b=document.querySelector("#action "+sel);return b&&!b.disabled?b:null;};
+ let b=null;
+ if(e.key===" "||e.code==="Space")b=q('[data-a="roll"]')||q('[data-a="end"]')||q('[data-a="spin"]');
+ else if(e.key==="Enter")b=q('[data-a="buy"]');
+ if(!b)return;
+ e.preventDefault();if(tg==="BUTTON")el.blur();b.click();
+},true);
+document.addEventListener("keyup",e=>{if(e.key===" "||e.code==="Space"){const el=document.activeElement;if(el&&el.tagName==="BUTTON")e.preventDefault();}},true);
+document.addEventListener("pointerdown",()=>{if(sndOn)ac();},true);document.addEventListener("keydown",()=>{if(sndOn)ac();},true);if(sndOn)ac();
  if(bt.dataset.b!==undefined){build(+bt.dataset.b);return;}
  const a=bt.dataset.a;
  ({go:startGame,roll,buy,pass,end,spin,new:()=>init(true),winx:()=>{$("#win").hidden=true;},
