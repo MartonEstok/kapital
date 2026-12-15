@@ -417,6 +417,25 @@ body::before{opacity:1;background:repeating-linear-gradient(135deg,transparent 0
 .flybill{background:#f3d3c4;border-color:var(--rd)}.flybill::after{border-color:var(--rd)}
 .nmrow .pw{width:2em}
 
+kbd,.btn[data-a]::after,#snd::after,.sh-x::after{}
+.btn[data-a=roll]::after,.btn[data-a=end]::after,.btn[data-a=spin]::after,.btn[data-a=buy]::after,.btn[data-a=pass]::after,.btn[data-a=bld]::after,.btn[data-a=deal]::after,.btn[data-a=loan]::after,.btn[data-a=stk]::after,#snd::after,.sh-x::after,#sheet .btn:not(.back):not(:disabled)::before{
+ font-family:var(--cond);font-weight:600;font-size:.62em;letter-spacing:.04em;text-transform:none;line-height:1;padding:.22em .5em;margin-left:.55em;border-radius:.3em;background:var(--paper);color:var(--ink);border:.1em solid var(--ink);box-shadow:0 .12em 0 rgba(0,0,0,.35);opacity:.92;flex:none}
+.btn[data-a=roll]::after,.btn[data-a=end]::after,.btn[data-a=spin]::after{content:"Szóköz"}
+.btn[data-a=buy]::after{content:"Enter"}.btn[data-a=pass]::after{content:"Esc"}
+.btn[data-a=bld]::after{content:"E"}.btn[data-a=deal]::after{content:"A"}.btn[data-a=loan]::after{content:"H"}.btn[data-a=stk]::after{content:"T"}
+#snd::after{content:"M";margin-left:.45em}
+.sh-x::after{content:"Esc";margin-left:.4em}.sh-x{width:auto;min-width:2.2em;padding:0 .6em;display:inline-flex;align-items:center;justify-content:center}
+#sheet{counter-reset:kk}
+#sheet .btn:not(.back):not(:disabled){counter-increment:kk}
+#sheet .btn:not(.back):not(:disabled)::before{content:counter(kk);margin:0 .55em 0 0;order:-1}
+#sheet .btn:not(.back):not(:disabled):nth-of-type(n+10)::before{display:none}
+#sheet::after{content:"Billentyűk: számok = választás · Esc = bezár";font-size:.8em;color:#6b5d4d;font-family:var(--cond);letter-spacing:.04em}
+.btn[data-a=pass]::after,.btn[data-a=roll]::after,.btn[data-a=end]::after,.btn[data-a=spin]::after,.btn[data-a=buy]::after,.btn[data-a=bld]::after,.btn[data-a=deal]::after,.btn[data-a=loan]::after,.btn[data-a=stk]::after{}
+@media (min-width:900px) and (min-height:600px) and (min-aspect-ratio:1/1){#side>#action{flex:0 0 47%}}
+#action .btn{flex:1 1 4.2em;gap:.3em;padding:.25em .4em}
+#action .btn::after{margin-left:.15em!important;font-size:.56em!important;padding:.2em .4em!important}
+@media (max-width:700px) and (hover:none){.btn[data-a]::after,#snd::after,.sh-x::after,#sheet .btn::before,#sheet::after{display:none!important}}
+
 .tx .hs{flex-direction:row!important;gap:calc(var(--t)*.25);min-height:0}
 .tx .hs:empty{display:none}
 .tx .hs svg{width:calc(var(--t)*3);height:calc(var(--t)*3);filter:none}
@@ -1543,16 +1562,29 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{
  const el=document.activeElement,tg=el&&el.tagName;
  if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||(el&&el.isContentEditable))return;
- if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(!$("#names").hidden||!$("#win").hidden||!$("#sheet").hidden||busy)return;
- const q=sel=>{const b=document.querySelector("#action "+sel);return b&&!b.disabled?b:null;};
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;
+ if(!$("#names").hidden)return;
+ const k=e.key.length===1?e.key.toLowerCase():e.key;
+ const q=(sel,root)=>{const b=document.querySelector((root||"#action")+" "+sel);return b&&!b.disabled?b:null;};
  let b=null;
- if(e.key===" "||e.code==="Space")b=q('[data-a="roll"]')||q('[data-a="end"]')||q('[data-a="spin"]');
- else if(e.key==="Enter")b=q('[data-a="buy"]');
- if(!b)return;
+ if(!$("#win").hidden){if(k==="Enter")b=q('[data-a="new"]',"#win");}
+ else if(!$("#sheet").hidden){
+  if(k==="Escape")b=q(".sh-x","#sheet")||q('[data-a="shx"]',"#sheet")||q(".btn.back","#sheet");
+  else if(/^[1-9]$/.test(k)){const l=[...document.querySelectorAll("#sheet .btn:not(.back)")].filter(x=>!x.disabled);b=l[+k-1]||null;}
+ }else{
+  if(k===" ")b=q('[data-a="roll"]')||q('[data-a="end"]')||q('[data-a="spin"]');
+  else if(k==="Enter")b=q('[data-a="buy"]');
+  else if(k==="Escape")b=q('[data-a="pass"]');
+  else if(k==="e")b=q('[data-a="bld"]');
+  else if(k==="a")b=q('[data-a="deal"]');
+  else if(k==="h")b=q('[data-a="loan"]');
+  else if(k==="t")b=q('[data-a="stk"]');
+ }
+ if(k==="m"&&!b&&$("#win").hidden){b=$("#snd");}
+ if(!b||(busy&&b.id!=="snd"&&!b.matches(".sh-x,[data-a=shx],.btn.back")))return;
  e.preventDefault();if(tg==="BUTTON")el.blur();b.click();
 },true);
-document.addEventListener("keyup",e=>{if(e.key===" "||e.code==="Space"){const el=document.activeElement;if(el&&el.tagName==="BUTTON")e.preventDefault();}},true);
+document.addEventListener("keyup",e=>{if(e.key===" "){const el=document.activeElement;if(el&&el.tagName==="BUTTON")e.preventDefault();}},true);
 document.addEventListener("pointerdown",()=>{if(sndOn)ac();},true);document.addEventListener("keydown",()=>{if(sndOn)ac();},true);if(sndOn)ac();
  if(bt.dataset.b!==undefined){build(+bt.dataset.b);return;}
  const a=bt.dataset.a;
