@@ -149,7 +149,7 @@ button{font-family:inherit}
 #log{flex:1;min-height:0;overflow:auto;padding:.3em .6em;font-size:1em;color:#3a3326;line-height:1.25}
 #log div{padding:.12em 0;border-bottom:1px dashed rgba(0,0,0,.15)}
 #log div.new{animation:lognew .6s}
-#sheet{position:absolute;inset:0;z-index:20;background:linear-gradient(160deg,#faf4dc,var(--cream2));border:.17em solid #1d1912;border-radius:.8em;padding:.6em;overflow:auto;display:flex;flex-direction:column;gap:.5em;box-shadow:0 .5em 1.5em rgba(0,0,0,.5);animation:sheetin .3s cubic-bezier(.2,1.2,.4,1)}
+#sheet{position:absolute;inset:0;z-index:20;background:linear-gradient(160deg,#faf4dc,var(--cream2));border:.17em solid #1d1912;border-radius:.8em;padding:.6em;overflow:auto;display:flex;flex-direction:column;gap:.5em;box-shadow:0 .5em 1.5em rgba(0,0,0,.5);animation:sheetin .38s ease-out}
 .sh-h{display:flex;align-items:center;justify-content:space-between;font-family:var(--slab);font-size:1.2em}
 .sh-x{border:.12em solid #1d1912;background:#fff;border-radius:.5em;font-size:1em;min-width:2.2em;min-height:2.2em;cursor:pointer}
 .bld{display:flex;justify-content:space-between;align-items:center;gap:.5em;padding:.3em 0;border-top:1px solid rgba(0,0,0,.15)}
@@ -180,7 +180,7 @@ button{font-family:inherit}
 @keyframes housepop{0%{transform:scale(0) translateY(-80%)}100%{transform:scale(1)}}
 @keyframes stampin{0%{transform:scale(4) rotate(-40deg);opacity:0}55%{transform:scale(.85) rotate(-10deg);opacity:1}75%{transform:scale(1.12) rotate(-16deg)}100%{transform:scale(1) rotate(-14deg)}}
 @keyframes tflash{0%,100%{filter:none}30%{filter:brightness(1.35) saturate(1.4)}}
-@keyframes deedin{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes deedin{0%{transform:scale(.2) rotate(-14deg);opacity:0}50%{transform:scale(1.1) rotate(4deg);opacity:1}72%{transform:scale(.96) rotate(-1.8deg)}100%{transform:none;opacity:1}}
 @keyframes slam{0%{transform:translate(-50%,-50%) scale(4) rotate(-30deg);opacity:0}60%{transform:translate(-50%,-50%) scale(.9) rotate(-14deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(-14deg);opacity:.92}}
 @keyframes barsdrop{0%{transform:translateY(-100%)}20%{transform:translateY(0)}80%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:0}}
 @keyframes logobob{0%,100%{transform:translateX(-50%) rotate(-5deg)}50%{transform:translateX(-50%) rotate(-3deg) translateY(calc(var(--u)*-.6))}}
@@ -190,7 +190,7 @@ button{font-family:inherit}
 @keyframes cdown{0%{transform:scale(1)}30%{transform:scale(.9);color:#c0503f}20%,60%{transform:translateX(-.15em)}40%,80%{transform:translateX(.15em)}100%{transform:scale(1)}}
 @keyframes btnpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes lognew{0%{background:#e9cfa3}100%{background:transparent}}
-@keyframes sheetin{0%{transform:translateY(8%);opacity:0}100%{transform:none;opacity:1}}
+@keyframes sheetin{0%{transform:translateY(14%) scale(.9) rotate(-2.5deg);opacity:0}55%{transform:translateY(-2.5%) scale(1.035) rotate(.8deg);opacity:1}78%{transform:translateY(.8%) scale(.99) rotate(-.3deg)}100%{transform:none;opacity:1}}
 @keyframes fadein{0%{opacity:0}100%{opacity:1}}
 @keyframes trophy{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -906,7 +906,7 @@ function renderSheet(c){
  if(!h){
   sheetWant=false;if(sh.hidden||sh._cl)return;
   if(RM()||!sh.animate){sh.hidden=true;sh.innerHTML="";sh.dataset.sig="";return;}
-  sh._cl=sh.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(10px) scale(.97)"}],{duration:170,easing:"ease-in",fill:"forwards"});
+  sh._cl=sh.animate([{opacity:1,transform:"none",offset:0},{opacity:1,transform:"translateY(-1.5%) scale(1.03) rotate(.6deg)",offset:.25},{opacity:0,transform:"translateY(8%) scale(.86) rotate(-3deg)",offset:1}],{duration:230,easing:"ease-in",fill:"forwards"});
   sh._cl.finished.then(()=>{sh._cl.cancel();sh._cl=null;if(!sheetWant){sh.hidden=true;sh.innerHTML="";sh.dataset.sig="";}}).catch(()=>{});
   return;
  }
@@ -1038,7 +1038,7 @@ function showDeed(i){
  $("#deedov").innerHTML=`<div class="deed"><div class="dh" style="background:${g.c};color:${g.t}"><small>${head}</small><b>${t.n}</b></div>${rows.map(r=>`<div class="dr${r[2]?" hl":""}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}<div class="df"><span class="price">Ár: ${t.p}</span>${t.k==="r"?"Házzal nem építhető be":`Ház ára: ${Math.round(t.p/2)}`}${own!=null?`<br><b style="color:${pcol(own).c}">Tulajdonos: ${NAMES[own]}</b>`:""}${sellBtn(i)}${ex?`<br>🔒 Zálog: tartozás ${fmt(ex)} / érték ${fmt(val(i))} (LTV ${pct(ex/val(i))}%)`:""}</div></div>`;
  $("#deedov").firstChild.onclick=()=>{deedPinned=false;if(S.phase==="buy"&&deedI!==curId()&&!busy)showDeed(curId());else if(S.phase!=="buy")hideDeed();};
 }
-function hideDeed(){deedI=null;deedPinned=false;const o=$("#deedov");if(!o)return;const d=o.firstChild;if(!d||RM()||!d.animate){o.innerHTML="";return;}d.style.pointerEvents="none";d.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(8px) scale(.95)"}],{duration:170,easing:"ease-in",fill:"forwards"}).finished.then(()=>{if(deedI===null&&o.firstChild===d)o.innerHTML="";}).catch(()=>{});}
+function hideDeed(){deedI=null;deedPinned=false;const o=$("#deedov");if(!o)return;const d=o.firstChild;if(!d||RM()||!d.animate){o.innerHTML="";return;}d.style.pointerEvents="none";d.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(10px) scale(.8) rotate(4deg)"}],{duration:200,easing:"ease-in",fill:"forwards"}).finished.then(()=>{if(deedI===null&&o.firstChild===d)o.innerHTML="";}).catch(()=>{});}
 function inspect(i){
  if(!isOwn(i))return;
  if(deedI===i&&deedPinned){hideDeed();if(S.phase==="buy"&&!busy)showDeed(curId());return;}
