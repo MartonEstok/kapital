@@ -1328,7 +1328,7 @@ function cbEvent(){
  rateEvent(up?m:-m,"Jegybanki döntés");
 }
 function setRt(){const e=$("#rt");if(e)e.textContent="🏦 Kamat "+S.rate+"%";const x=$("#xp"),st=S.stage||0;if(x){x.textContent=st>=4?"🗺️ teljes":`🗺️ ${S.laps}/${EXP[st]}`;const ec=$("#evc");if(ec){if(S.ev){ec.hidden=false;ec.textContent=`${S.ev.ic} ${G[S.ev.g].n} ×${S.ev.m} · ${S.ev.left}`;ec.title=`${S.ev.n}: ${G[S.ev.g].n}, bérleti díj ×${S.ev.m}, még ${S.ev.left} START-áthaladásig.`;}else ec.hidden=true;}
-  x.title=st>=4?"A tábla teljesen kinyílt.":`A tábla ${EXP[st]} START-áthaladásnál bővül (mindkét játékos együtt). Eddig: ${S.laps}. Bővülés: 5., 10., 15., 20.`;}}
+  x.title=st>=4?"A tábla teljesen kinyílt.":`A tábla ${EXP[st]} START-áthaladásnál bővül (minden játékos együtt). Eddig: ${S.laps}. Bővülés: 5., 10., 15., 20.`;}}
 
 /* ---- hitel felvétele ---- */
 function bankOk(p,amt,coll){return coll!=null&&amt>=10&&S.own[coll]===p&&amt<=room(coll);}
@@ -1850,7 +1850,7 @@ init();
 const LK="kapital_lang";
 let lang="hu";try{lang=localStorage.getItem(LK)==="en"?"en":"hu";}catch(e){}
 const RX=[
-[/^A tábla 5 START-áthaladásnál bővül \(mindkét játékos együtt\)\. Eddig: (.+)\. Bővülés: 5\., 10\., 15\., 20\.$/,"The board expands at the 5th START pass (both players combined). So far: $1. Expansions: 5th, 10th, 15th, 20th."],
+[/^A tábla (\d+) START-áthaladásnál bővül \((?:minden|mindkét) játékos együtt\)\. Eddig: (.+)\. Bővülés: 5\., 10\., 15\., 20\.$/,"The board expands at START pass $1 (all players combined). So far: $2. Expansions: 5th, 10th, 15th, 20th."],
 [/^(.+) ellenajánlata: (.+), (.+)%, (.+) kör, zálog: (.+)\.$/,"$1's counter-offer: $2, $3%, $4 turns, collateral: $5."],
 [/^(.+) ajánlata: (.+), ár (.+)\.$/,"$1's offer: $2, price $3."],
 [/^(.+) börtönben van, kimarad\.$/,"$1 is in jail and misses the turn."],
@@ -1956,13 +1956,74 @@ const FR=[
 ["Max.","Max."],["Jegybanki","Central bank"],["Kamatemelés","Rate hike"],["Kamatcsökkentés","Rate cut"],
 ["Szerencsekártya:","Chance card:"],["Nyereményjáték","Prize game"]
 ];
+
+/* újabb funkciók: hírek, gép-játékos, árverés, kiesés (mondatszintű fordítások) */
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+let _tn=null;const TNR=()=>_tn||(_tn=T.map(t=>t.n).sort((a,b)=>b.length-a.length).map(reEsc).join("|"));
+const AIDESC={
+"Ritkán vásárol, alacsonyan licitál, nem épít és nem kereskedik részvényekkel. Jó első ellenfél.":"Rarely buys, bids low, does not build and does not trade shares. A good first opponent.",
+"A legtöbb megfizethető mezőt megveszi, a listaárig licitál, épít, ha bőven van pénze. Részvényt csak akkor ad el, ha adósságba kerül.":"Buys most affordable fields, bids up to the list price and builds when it has plenty of cash. Sells shares only when it falls into debt.",
+"Színcsoportokra hajt, okosan licitál (a listaár fölé is, ha teljes csoportot ér), épít, részvényekkel kereskedik és a hiteleit előre törleszti.":"Goes for colour sets, bids smartly (even above the list price if it completes a set), builds, trades shares and repays its loans early."};
+let _pre=null;
+function preTr(s){
+ if(AIDESC[s])return AIDESC[s];
+ const R=_pre||(_pre=[
+  [/^(\d+)\. játékos neve$/,"Name of player $1"],
+  [/^még (\d+)$/,"$1 left"],
+  [new RegExp("^("+TNR()+") (.+) tulajdona, bérleti díj: (.+)\\.$"),"$1 is owned by $2, rent: $3."],
+  [/^Nyereményjáték: (.+) ingyen (.+) részvényt kapott \((.+)\)\.$/,"Prize game: $1 got a free $2 share ($3)."],
+  [/^Nyereményjáték: (.+) zsákmánya (.+)-tól: (.+)\.$/,"Prize game: $1 looted $3 from $2."],
+  [/^(.+) építkezik: (.+) \((\d+)\. szint\)$/,"$1 builds: $2 (level $3)"],
+  [/^(.+) (vett|eladott) (\d+) db (.+) részvényt \((.+)\)\.$/,(m,a,v,n,c,pr)=>`${a} ${v==="vett"?"bought":"sold"} ${n} ${c} share${+n>1?"s":""} (${pr}).`],
+  [/^📰 Hír: (.+) \(árfolyam-hatás (\d+) START-áthaladásig\)\.$/,"📰 News: $1 (share-price effect for $2 START passes)."],
+  [/^📰 Hír: (.+) \((\d+) START-áthaladásig\)\.$/,"📰 News: $1 ($2 START passes)."],
+  [/^📰 Lecsengett a hír: (.+)\.$/,"📰 News faded: $1."],
+  [/^(.+) csatlakozott harmadik játékosként: 1500 induló pénz, a START-ról indul\.$/,"$1 joined as the third player: 1500 starting cash, starts from START."],
+  [/^A gép szintje: (.+)\.$/,"Computer level: $1."],
+  [/^(.+) kiesett a játékból, a vagyona (.+)-hoz kerül\.$/,"$1 is out of the game, their assets go to $2."],
+  [/^(.+) kiesett a játékból, a mezői a bankhoz kerülnek\.$/,"$1 is out of the game, their fields go back to the bank."],
+  [/^Árverés indul: (.+)\. (.+) licitálhat először \(kikiáltási ár: (.+), a listaár fele\)\. (.+) csak akkor licitálhat, ha valaki más már licitált\.$/,"Auction starts: $1. $2 may bid first (opening price: $3, half the list price). $4 may only bid once someone else has bid."],
+  [/^Most (.+) jön \(pénze (.+)\)\. Add át a készüléket\. Ha passzol, (.+) nyer (.+)-ért \(ha senki más nem licitál\)\.$/,"Now it's $1's turn (cash $2). Pass the device. If they pass, $3 wins at $4 (if nobody else bids)."],
+  [/^Most (.+) jön \(pénze (.+)\)\. Add át a készüléket\. Ha passzol, és a többiek sem licitálnak, a mező eladatlan marad\.$/,"Now it's $1's turn (cash $2). Pass the device. If they pass and the others don't bid either, the field stays unsold."],
+  [/^(.+) nem fizetett: (\S+) a bankhoz kerül, a zálog elveszett\.(.*)$/,(m,a,t,r)=>`${a} defaulted: ${t} goes to the bank, the collateral is lost.${pre2(r)}`],
+  [new RegExp("^(.+) nem fizetett: ("+TNR()+") (.+) tulajdona lesz, a zálog elveszett\\.(.*)$"),(m,a,t,o,r)=>`${a} defaulted: ${t} becomes ${o}'s property, the collateral is lost.${pre2(r)}`]
+ ]);
+ for(const [re,rp] of R){if(re.test(s))return s.replace(re,rp);}
+ return s;
+}
+function pre2(r){
+ return r.replace(" A mezőre felvett többi hitel fedezet nélkül marad, a tartozás megmarad."," The other loans on the field stay unsecured and the debt remains.")
+  .replace(/ A zálog értéke \((.+?)\) kevesebb a tartozásnál, a maradék (.+?) fedezet nélküli hitelként megmarad\./," The collateral's value ($1) is less than the debt; the remaining $2 stays as an unsecured loan.");
+}
+FR.push(
+["📰 Hírek","📰 News"],["Hírek","News"],["bérleti díj ×","rent ×"],["Nemzetközi fesztivál","International festival"],["Lakásboom","Housing boom"],["Áradás","Flood"],["Építési korlátozás","Building restrictions"],
+["Olajár-ugrás: a MOL rekordbevételt jelentett","Oil price jump: MOL reports record revenue"],["Finomítói leállás a MOL-nál","Refinery shutdown at MOL"],
+["Rekord banki profit: az OTP osztalékot emel","Record bank profit: OTP raises its dividend"],["Bankadó-hír: az OTP árfolyama esik","Bank tax news: OTP shares fall"],
+["Új gyógyszer-engedély a Richternél","New drug approval at Richter"],["Gyógyszer-visszahívás a Richternél","Drug recall at Richter"],
+["Új 5G-előfizetők: a Telekom erősödik","New 5G subscribers: Telekom gains"],["Hálózatkiesés a Telekomnál","Network outage at Telekom"],
+["Gazdasági fellendülés: minden részvény erősödik","Economic upswing: all shares gain"],["Recesszió-félelem: a részvények gyengülnek","Recession fears: shares weaken"],
+["Hozam körönként","Yield per lap"],["Listaár:","List price:"],["Kikiáltási ár:","Opening price:"],["Aktuális licit:","Current bid:"],["még nincs","none yet"],
+["Gép (könnyű)","Computer (easy)"],["Gép (normál)","Computer (normal)"],["Gép (nehéz)","Computer (hard)"],["Gép","Computer"],["A gép gondolkodik…","The computer is thinking…"],["gondolkodik…","is thinking…"],
+["Könnyű","Easy"],["Normál","Normal"],["Nehéz","Hard"],
+["🤖 Gép-játékos hozzáadása","🤖 Add a computer player"],["🤖 Gép-játékos:","🤖 Computer player:"],
+["A gép harmadik játékosként csatlakozik: 1500 induló pénzzel, mezők nélkül, a START-ról indul, és a sor végén jön. Bármikor eltávolítható.","The computer joins as a third player: 1500 starting cash, no fields, starts from START and plays last in the order. It can be removed at any time."],
+["Csak a köröd elején, dobás előtt adható hozzá.","It can only be added at the start of your turn, before rolling."],
+["Hozzáadom","Add"],["Szint váltása:","Change level:"],["Választom","Select"],["Jelenlegi","Current"],["Biztos? Eltávolítom","Sure? Remove"],["Eltávolítás: a gép mezői a bankhoz kerülnek, a pénze és a részvényei eltűnnek.","Removal: the computer's fields go back to the bank; its cash and shares disappear."],
+[" Csak akkor lehetséges, ha mindkét ember még játékban van."," Only possible while both humans are still in the game."],["Eltávolítás","Remove"],[" (kiesett)"," (eliminated)"],["💀 kiesett","💀 out"],
+["🤖 A gép kilépett a játékból, a mezői a bankhoz kerültek.","🤖 The computer left the game; its fields went back to the bank."],["GÉP CSATLAKOZOTT","COMPUTER JOINED"],
+["Gratulálok, a többi játékos csődbe ment vagy kiesett.","Congratulations, the other players went bankrupt or dropped out."],
+["Menj a börtönbe!","Go to jail!"],["vasút)","railways)"],["ZSÁKMÁNY","LOOT"],["tőle","from them"],["RÉSZVÉNY","SHARE"],["HÁZ","HOUSE"],
+["🔒 börtönben","🔒 in jail"],["Börtönkártya","Jail card"],["Bábu színe","Pawn colour"],["+ ház ","+ house "],["Ház eladása +","Sell house +"],["tartozás / érték","debt / value"],
+["(ha senki más nem licitál)","(if nobody else bids)"],
+["(még ","(left "]
+);
 FR.sort((a,b)=>b[0].length-a[0].length);
 const rev=new Map(),orig=new WeakMap();
 function tr(t){
  const tt=t.trim();if(!tt)return t;
  const i0=t.indexOf(tt),pre=t.slice(0,i0),post=t.slice(i0+tt.length);
  if(EX[tt])return pre+EX[tt]+post;
- let s=tt,m;
+ let s=preTr(tt),m;
  if((m=/^Szerencsekártya: (.+)$/.exec(s)))s="Chance card: "+tr(m[1]);
  else for(const [re,rp] of RX){if(re.test(s)){s=s.replace(re,rp);break;}}
  let out=pre+s+post;
