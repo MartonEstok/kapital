@@ -126,6 +126,7 @@ button{font-family:inherit}
 .pname{font-weight:600;font-size:.95em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:.35em;align-items:center}
 .pstate{font-size:.9em;color:#c0503f}
 .billm{margin-top:.2em;position:relative;font-family:var(--slab);font-size:1.35em;line-height:1.15;text-align:center;color:#17502a;padding:.05em .3em;background:repeating-linear-gradient(135deg,#cde8c0 0 .25em,#c0e0b3 .25em .5em);border:.12em solid #2f7a3f;border-radius:.3em;outline:.1em dashed rgba(47,122,63,.55);outline-offset:-.3em;white-space:nowrap}
+.nwv{font-size:.62em;font-weight:600;margin-left:.4em;opacity:.8;white-space:nowrap}
 .billm.up{animation:cup .7s}.billm.down{animation:cdown .7s}
 .chips{display:flex;flex-wrap:wrap;gap:.25em;margin-top:.25em;min-height:1em}
 .chips i{width:1.5em;height:1.5em;line-height:1;border:.1em solid #1d1912;border-radius:.25em;display:inline-grid;place-items:center;font-style:normal;font-size:.62em;font-weight:700;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
@@ -825,7 +826,7 @@ function buildBoard(){
  b.querySelectorAll(".tile").forEach(e=>{tiles[+e.dataset.i]=e;e.onclick=()=>inspect(+e.dataset.i);});
  [0,1,2].forEach(p=>{const e=document.createElement("div");e.className="tk idle";e.innerHTML='<div class="pw"></div>';$("#tokens").appendChild(e);tok[p]=e;});
  const pl=$("#players");
- pl.innerHTML=[0,1,2].map(p=>`<div class="pp" data-p="${p}"${p===2?" hidden":""}><button class="ppawn" type="button" title="Bábu színe"></button><div class="pinfo"><div class="pname"></div><div class="billm"><span class="cash">0</span></div><div class="chips"></div><div class="lns" data-a="lmy"></div></div></div>`).join("");
+ pl.innerHTML=[0,1,2].map(p=>`<div class="pp" data-p="${p}"${p===2?" hidden":""}><button class="ppawn" type="button" title="Bábu színe"></button><div class="pinfo"><div class="pname"></div><div class="billm"><span class="cash">0</span><span class="nwv" title="Nettó vagyon"></span></div><div class="chips"></div><div class="lns" data-a="lmy"></div></div></div>`).join("");
  [0,1,2].forEach(p=>{panelEl[p]=pl.children[p];cashEl[p]=pl.children[p].querySelector(".cash");pl.children[p].querySelector(".ppawn").onclick=()=>cyclePawn(p);});
 }
 function layout(st){
@@ -895,6 +896,7 @@ function renderUI(){
  const c=S.cur;
  plVis();PI().forEach(p=>{
   const e=panelEl[p];e.classList.toggle("active",c===p&&S.over===null&&!dead(p));e.classList.toggle("dead",dead(p));
+  e.querySelector(".nwv").textContent="("+fmt(nwb(p))+")";
   e.querySelector(".pname").innerHTML=`${NAMES[p]}${dead(p)?' <span class="pstate">💀 kiesett</span>':""}${vjail[p]?' <span class="pstate">🔒 börtönben</span>':""}${vjfc[p]?` <span title="Börtönkártya">🛡${vjfc[p]>1?"×"+vjfc[p]:""}</span>`:""}`;
   const own=T.map((t,i)=>i).filter(i=>isOwn(i)&&vown[i]===p);
   e.querySelector(".chips").innerHTML=own.map(i=>`<i class="${pledge(i)?"pl":""}" title="${T[i].n}${pledge(i)?` 🔒 zálog, LTV ${pct(expo(i)/val(i))}%`:""}" style="background:${G[T[i].g].c}">${vlvl[i]||""}</i>`).join("");
@@ -1576,6 +1578,7 @@ const CO=[{n:"MOL",c:"#e0644f",p0:100},{n:"OTP",c:"#17110e",p0:80},{n:"Richter",
 const r5=x=>Math.max(20,Math.min(400,Math.round(x/5)*5));
 const divOf=k=>Math.max(1,Math.round(S.stk[k]*.06));
 const nw=p=>S.cash[p]+mine(p).reduce((a,i)=>a+val(i),0)+CO.reduce((a,c,k)=>a+S.sh[p][k]*S.stk[k],0)-S.loans.filter(l=>l.borrower===p).reduce((a,l)=>a+l.bal,0)+S.loans.filter(l=>l.lender===p).reduce((a,l)=>a+l.bal,0);
+const nwb=p=>S.cash[p]+mine(p).reduce((a,i)=>a+T[i].p,0)+CO.reduce((a,c,k)=>a+S.sh[p][k]*S.stk[k],0)-S.loans.filter(l=>l.borrower===p).reduce((a,l)=>a+l.bal,0)+S.loans.filter(l=>l.lender===p).reduce((a,l)=>a+l.bal,0);
 function rec(){S.hist.push({l:S.laps,n:PI().map(nw)});if(S.hist.length>300)S.hist.splice(1,1);}
 function Lnow(m){S.log.unshift(m);S.log=S.log.slice(0,40);addLog(m);}
 function tickMarket(){
@@ -1944,7 +1947,7 @@ const RX=[
 [/^Zálog \((.+)\)$/,"Collateral ($1)"],
 [/^Ezen a mezőn még legfeljebb (.+) vehető fel/,"At most $1 can still be borrowed on this field"],
 ];
-const EX={"Pénz":"Cash","Portfólió":"Portfolio","Bekerülés":"Cost","Eredmény":"Result","ár":"price","kör":"turn","Kör":"Turn","ház":"house","Ház":"House","Bank":"Bank","Fix":"Fixed","Változó":"Variable","Max.":"Max.","Most":"Now","kész":"done","Elad":"Sell","dönt":"decides","Vesz":"Buy","Passz":"Pass","Játékos":"Player","adó":"tax","bérlet":"rent","bírság":"fine","ajándék":"gift","javítás":"repairs","kártya":"card","hitelrészlet":"instalment","vasút":"railway","zálog":"collateral","MEZŐ":"FIELD","Ajánlat":"Offer","Zálog":"Collateral","Összeg":"Amount","Tábla":"Board","Enter":"Enter","Escape":"Esc"};
+const EX={"Nettó vagyon":"Net worth","Pénz":"Cash","Portfólió":"Portfolio","Bekerülés":"Cost","Eredmény":"Result","ár":"price","kör":"turn","Kör":"Turn","ház":"house","Ház":"House","Bank":"Bank","Fix":"Fixed","Változó":"Variable","Max.":"Max.","Most":"Now","kész":"done","Elad":"Sell","dönt":"decides","Vesz":"Buy","Passz":"Pass","Játékos":"Player","adó":"tax","bérlet":"rent","bírság":"fine","ajándék":"gift","javítás":"repairs","kártya":"card","hitelrészlet":"instalment","vasút":"railway","zálog":"collateral","MEZŐ":"FIELD","Ajánlat":"Offer","Zálog":"Collateral","Összeg":"Amount","Tábla":"Board","Enter":"Enter","Escape":"Esc"};
 const FR=[
 ["árfolyama emelkedik","price rises"],["árfolyama esik","price falls"],["(szint","(level"],
 ["2× érték","2× value"],[" · érték "," · value "],[" · szabad "," · free "],["/3, bérlet","/3, rent"],["(szint ","(level "],
