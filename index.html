@@ -84,6 +84,7 @@ button{font-family:inherit}
 .die.landed{animation:landd .4s}
 .sum{position:absolute;left:0;right:0;top:79%;text-align:center;font-family:var(--slab);font-size:calc(var(--u)*4);color:#1d1912;min-height:1.2em}
 .sum.new{animation:sumpop .5s cubic-bezier(.2,1.6,.4,1)}
+.bank{position:absolute;left:calc(50cqw + var(--u)*9);top:calc(var(--u)*1.2);width:calc(var(--u)*11);display:flex;flex-direction:column;align-items:center;z-index:2;pointer-events:none}.bank svg{width:100%;height:auto}.bank b{font-family:var(--cond);font-weight:700;letter-spacing:.15em;font-size:calc(var(--u)*1.9);color:var(--ink)}
 .pile{position:absolute;left:calc(var(--u)*3.5);bottom:calc(var(--u)*3.5);width:calc(var(--u)*17);height:calc(var(--u)*11);transform:rotate(-24deg)}
 .pile i{position:absolute;inset:0;background:#a84b3c;border:calc(var(--u)*.35) solid #1d1912;border-radius:calc(var(--u)*.9)}
 .pile i:nth-child(1){transform:translate(calc(var(--u)*.6),calc(var(--u)*.7));background:#a84b3c}
@@ -807,7 +808,7 @@ function buildBoard(){
   else if(t.k==="tax")inner=`<div class="tx"><div class="sm">Adó</div><div class="tax-a">−${t.a}</div></div>`;
   h+=`<div class="tile ${side} k-${t.k} ${isOwn(i)?"p":""}" data-i="${i}" hidden>${inner}</div>`;
  });
- h+=`<div id="mid"><div class="pile"><i></i><i></i><i></i><b>SZERENCSE</b></div><svg class="city" viewBox="0 0 400 300" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><defs>
+ h+=`<div id="mid"><div class="pile"><i></i><i></i><i></i><b>SZERENCSE</b></div><div class="bank" id="bank" aria-hidden="true"><svg viewBox="0 0 60 50"><ellipse cx="30" cy="42" rx="26" ry="6" fill="#17110e"/><g fill="#e8c14a" stroke="#17110e" stroke-width="2"><ellipse cx="16" cy="36" rx="12" ry="4.5"/><ellipse cx="16" cy="31" rx="12" ry="4.5"/><ellipse cx="16" cy="26" rx="12" ry="4.5"/><ellipse cx="42" cy="37" rx="12" ry="4.5"/><ellipse cx="42" cy="32" rx="12" ry="4.5"/><ellipse cx="42" cy="27" rx="12" ry="4.5"/><ellipse cx="42" cy="22" rx="12" ry="4.5"/><ellipse cx="29" cy="30" rx="12" ry="4.5"/><ellipse cx="29" cy="25" rx="12" ry="4.5"/><ellipse cx="29" cy="20" rx="12" ry="4.5"/><ellipse cx="29" cy="15" rx="12" ry="4.5"/></g></svg><b>BANK</b></div><svg class="city" viewBox="0 0 400 300" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"><defs>
 <pattern id="wn" width="9" height="13" patternUnits="userSpaceOnUse"><rect x="2" y="3" width="5" height="7" fill="#f4ead2"/></pattern>
 <pattern id="pl" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="3" y="0" width="2" height="8" fill="#f4ead2"/></pattern>
 <pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse"><rect y="0" width="6" height="2" fill="#f4ead2"/></pattern></defs>
@@ -1038,10 +1039,11 @@ function flyBills(a,b,n){
  }
 }
 async function moneyFx(from,to,amt,nf,nt){
- const mid=$("#mid"),src=from!=null?panelEl[from]:mid,dst=to!=null?panelEl[to]:mid;
+ const bk=$("#bank"),src=from!=null?panelEl[from]:bk,dst=to!=null?panelEl[to]:bk;
  sfx("coin");
  if(from!=null)floatText(panelEl[from],"−"+fmt(amt),"neg");
  if(to!=null)floatText(panelEl[to],"+"+fmt(amt),"pos");
+ if(bk&&(from==null||to==null)&&!RM()&&bk.animate)bk.animate([{transform:"scale(1)"},{transform:"scale(1.18)"},{transform:"scale(1)"}],{duration:500,delay:from==null?0:350});
  flyBills(src,dst,Math.min(9,2+Math.round(amt/50)));
  if(from!=null)tweenCash(from,nf);if(to!=null)tweenCash(to,nt);
  await sleep(900);
