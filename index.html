@@ -464,6 +464,13 @@ html[data-lang=en] #sheet::after{content:"Keys: numbers = choose · Q = close"}
 @media (min-width:900px) and (min-height:600px) and (min-aspect-ratio:1/1){
  #boardwrap>#players{top:calc(var(--fr) + var(--iw)/var(--n) + (var(--iw)*(var(--n) - 2)/var(--n))*.6);height:calc((var(--iw)*(var(--n) - 2)/var(--n))*.3)}
 }
+#news{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.3em .5em;padding:.3em .5em;background:var(--ink);color:var(--paper);border-bottom:.12em solid var(--rd);font-family:var(--cond);font-size:.95em;line-height:1.25}
+#news b{letter-spacing:.1em;text-transform:uppercase;color:var(--rd);font-weight:600}
+#news .ni{background:var(--paper);color:var(--ink);border-radius:.2em;padding:.1em .5em;display:inline-flex;gap:.4em;align-items:baseline}
+#news .ni.up{box-shadow:inset .25em 0 0 var(--ink)}#news .ni.dn{box-shadow:inset .25em 0 0 var(--rd)}
+#news .ni em{font-style:normal;opacity:.65;font-size:.9em}
+#news .ni.fresh{animation:nwp 1.6s ease-out 1}
+@keyframes nwp{0%{transform:translateY(-6px);opacity:0}30%{transform:none;opacity:1;background:var(--rd);color:var(--paper)}100%{background:var(--paper);color:var(--ink)}}
 </style>
 </head>
 <body>
@@ -472,7 +479,7 @@ html[data-lang=en] #sheet::after{content:"Keys: numbers = choose · Q = close"}
  <div id="side">
   <div id="players"></div>
   <div id="action"></div>
-  <div id="logbox"><div id="logbar"><span>Napló</span><b id="rt"></b><b id="xp"></b><b id="evc" hidden></b><button id="snd" type="button"></button><button id="lng" type="button" title="Language / Nyelv"></button><button id="nw2" type="button"></button></div><div id="log"></div></div>
+  <div id="logbox"><div id="news" hidden></div><div id="logbar"><span>Napló</span><b id="rt"></b><b id="xp"></b><b id="evc" hidden></b><button id="snd" type="button"></button><button id="lng" type="button" title="Language / Nyelv"></button><button id="nw2" type="button"></button></div><div id="log"></div></div>
   <div id="sheet" hidden></div>
  </div>
 </div>
@@ -523,7 +530,7 @@ const HOUSE=`<svg viewBox="0 0 12 12"><path d="M1 6 L6 1 L11 6 V11 H1Z" fill="#1
 let S,sure=false;
 let Q=[],running=false,busy=false;
 let vcash=[0,0],vpos=[0,0],vown=Array(NT).fill(undefined),vlvl=Array(NT).fill(undefined),vpl=Array(NT).fill(undefined);
-let vev=null;
+let vev=null,vnews=[],newFresh=0;
 let R=[],RI={},vR=[],vst=-1,vn=8,vcard=null,vdebts=false,vjail=[0,0],vjfc=[0,0];
 const tiles=[],tok=[],cashEl=[],panelEl=[],twId=[0,0];
 let deedI=null,deedPinned=false,winShown=false;
@@ -570,8 +577,8 @@ function init(fresh){
  S=ok?s:{pos:[0,0],cash:[1500,1500],own:Array(NT).fill(null),lvl:Array(NT).fill(0),jail:[0,0],cur:Math.round(Math.random()),phase:"roll",dice:[0,0],log:[],over:null,build:false,card:null,stage:0,jfc:[0,0]};
  if(!ok)S.log=[];
  S.names=S.names||["Játékos 1","Játékos 2"];NAMES[0]=S.names[0];NAMES[1]=S.names[1];
- S.deal=S.deal||null;S.loans=S.loans||[];S.rate=S.rate||6;S.debts=S.debts||[];S.ln=S.ln||null;S.laps=S.laps||0;S.nid=S.nid||1+S.loans.reduce((m,l)=>Math.max(m,l.id),0);S.lsh=false;S.rv="main";S.lf=null;S.form=false;S.col=S.col||[0,1];S.stage=S.stage||0;S.jfc=S.jfc||[0,0];S.stk=S.stk||CO.map(c=>c.p0);S.stp=S.stp||S.stk.slice();S.sh=S.sh||[CO.map(()=>0),CO.map(()=>0)];S.cb=S.cb||[0,1].map(p=>CO.map((c,k)=>S.sh[p][k]*S.stk[k]));S.ev=S.ev||null;S.auc=S.auc||null;S.shs=false;S.stats=S.stats||{rentIn:[0,0],rentOut:[0,0],divs:[0,0],built:[0,0],prize:[0,0],borrowed:[0,0]};S.hist=S.hist||[];sure=false;winShown=false;Q=[];
- setRing();if(!S.hist.length)rec();vcard=S.card;vev=S.ev;vdebts=S.debts.length>0;vjail=S.jail.slice();vjfc=S.jfc.slice();
+ S.deal=S.deal||null;S.loans=S.loans||[];S.rate=S.rate||6;S.debts=S.debts||[];S.ln=S.ln||null;S.laps=S.laps||0;S.nid=S.nid||1+S.loans.reduce((m,l)=>Math.max(m,l.id),0);S.lsh=false;S.rv="main";S.lf=null;S.form=false;S.col=S.col||[0,1];S.stage=S.stage||0;S.jfc=S.jfc||[0,0];S.stk=S.stk||CO.map(c=>c.p0);S.stp=S.stp||S.stk.slice();S.sh=S.sh||[CO.map(()=>0),CO.map(()=>0)];S.cb=S.cb||[0,1].map(p=>CO.map((c,k)=>S.sh[p][k]*S.stk[k]));S.ev=S.ev||null;S.news=Array.isArray(S.news)?S.news:[];S.auc=S.auc||null;S.shs=false;S.stats=S.stats||{rentIn:[0,0],rentOut:[0,0],divs:[0,0],built:[0,0],prize:[0,0],borrowed:[0,0]};S.hist=S.hist||[];sure=false;winShown=false;Q=[];
+ setRing();if(!S.hist.length)rec();vcard=S.card;vev=S.ev;vnews=S.news.map(n=>Object.assign({},n));vdebts=S.debts.length>0;vjail=S.jail.slice();vjfc=S.jfc.slice();
  $("#win").hidden=true;
  applyCols();syncAll();renderUI();save();
  if(fresh||!ok){Q=[];askNames(note);}
@@ -598,7 +605,7 @@ function full(i,pl){const g=T[i].g;return T.every((t,j)=>t.g!==g||S.own[j]===pl)
 const railCount=o=>T.reduce((n,t,j)=>n+(t.k==="r"&&S.own[j]===o?1:0),0);
 function rent(i){
  if(T[i].k==="r")return RAIL[Math.max(0,Math.min(3,railCount(S.own[i])-1))];
- const m=[1,3,6,10][S.lvl[i]];let r=base(i)*m;if(S.lvl[i]===0&&full(i,S.own[i]))r*=2;if(S.ev&&S.ev.g===T[i].g)r=Math.round(r*S.ev.m);return r;
+ const m=[1,3,6,10][S.lvl[i]];let r=base(i)*m;if(S.lvl[i]===0&&full(i,S.own[i]))r*=2;if(S.ev&&S.ev.g===T[i].g)r=Math.round(r*S.ev.m);if(S.news)for(const n of S.news)if(n.t==="r"&&n.g===T[i].g)r=Math.round(r*n.m);return r;
 }
 const curId=()=>R[S.pos[S.cur]];
 function L(m){S.log.unshift(m);S.log=S.log.slice(0,40);fx(()=>addLog(m));}
@@ -619,7 +626,7 @@ function roll(){
 function move(c,st){
  const n=R.length,old=S.pos[c],np=(old+st+n)%n;
  go(c,np,st>0?1:-1);
- if(st>0&&np<old){const sb=np===0?400:200;L(np===0?`${NAMES[c]} pontosan a STARTra lépett: +400`:`${NAMES[c]} átment a STARTon: +200`);fx(()=>banner(`START! +${sb}`,"#1f9d4d",900));transfer(null,c,sb);S.laps++;tickMarket();if(S.laps%6===0)cbEvent();if(S.laps%4===0)cityEvent();checkExpand();payDiv(c);dueLoans(c);}
+ if(st>0&&np<old){const sb=np===0?400:200;L(np===0?`${NAMES[c]} pontosan a STARTra lépett: +400`:`${NAMES[c]} átment a STARTon: +200`);fx(()=>banner(`START! +${sb}`,"#1f9d4d",900));transfer(null,c,sb);S.laps++;tickMarket();if(S.laps%6===0)cbEvent();if(S.laps%3===0)newsEvent();checkExpand();payDiv(c);dueLoans(c);}
  land();
 }
 function toJail(c){
@@ -842,7 +849,7 @@ function syncTiles(anim,recolor){
 }
 function syncAll(){
  if(vst!==S.stage)layout(S.stage);
- vcard=S.card;vdebts=S.debts.length>0;vjail=S.jail.slice();vjfc=S.jfc.slice();vev=S.ev;applyEv();
+ vcard=S.card;vdebts=S.debts.length>0;vjail=S.jail.slice();vjfc=S.jfc.slice();vev=S.ev;vnews=(S.news||[]).map(n=>Object.assign({},n));applyEv();
  [0,1].forEach(p=>{twId[p]++;vcash[p]=S.cash[p];cashEl[p].textContent=fmt(S.cash[p]);vpos[p]=S.pos[p];placeTok(p,S.pos[p]);tok[p].classList.toggle("fallen",S.over!==null&&S.over!==p);tok[p].classList.remove("moving");});
  syncTiles(false);
  setDice(S.dice);
@@ -874,7 +881,7 @@ function renderUI(){
   h+=`<button class="btn purple sm" data-a="deal" ${dis}><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9H18M14 5L18 9L14 13M20 15H6M10 11L6 15L10 19"/></svg> Alku</button><button class="btn teal sm" data-a="loan" ${dis}><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5L12 4L20.5 9.5M5.5 11V17M10 11V17M14 11V17M18.5 11V17M3.5 20H20.5"/></svg> Hitel</button><button class="btn blue sm" data-a="stk" ${dis}><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19H20M7.5 15L11.5 10.5L14.5 13L19.5 7"/></svg> Tőzsde</button></div>`;
  }
  $("#action").innerHTML=h;
- setRt();$("#snd").textContent=sndOn?"🔊 Hang: be":"🔇 Hang: ki";$("#snd").classList.toggle("on",sndOn);
+ setRt();renderNews();$("#snd").textContent=sndOn?"🔊 Hang: be":"🔇 Hang: ki";$("#snd").classList.toggle("on",sndOn);
  $("#nw2").textContent=sure?"Biztos? Új játék indul":"Új játék";
  renderSheet(c);
 }
@@ -1514,32 +1521,65 @@ function rec(){S.hist.push({l:S.laps,n:[nw(0),nw(1)]});if(S.hist.length>300)S.hi
 function Lnow(m){S.log.unshift(m);S.log=S.log.slice(0,40);addLog(m);}
 function tickMarket(){
  S.stp=S.stk.slice();
- S.stk=S.stk.map(p=>r5(p*(1+Math.random()*.26-.12)));
+ const bias=CO.map((c,k)=>S.news.reduce((a,n)=>n.t==="s"&&(n.k===k||n.k<0)?a+n.b:a,0));
+ S.stk=S.stk.map((p,k)=>r5(p*(1+Math.random()*.26-.12)*(1+bias[k])));
  if(S.ev){S.ev.left--;if(S.ev.left<=0){L(`Az esemény véget ért: ${S.ev.n} (${G[S.ev.g].n}).`);S.ev=null;fx(()=>{vev=null;applyEv();renderUI();});}}
+ let gone=false;S.news.forEach(n=>n.left--);
+ S.news.filter(n=>n.left<=0).forEach(n=>{L(`📰 Lecsengett a hír: ${n.h}.`);gone=true;});
+ if(gone){S.news=S.news.filter(n=>n.left>0);fx(()=>{vnews=S.news.map(n=>Object.assign({},n));applyEv();renderUI();});}
+ else if(S.news.length)fx(()=>{vnews=S.news.map(n=>Object.assign({},n));renderUI();});
 }
 function payDiv(c){
  const d=CO.reduce((a,co,k)=>a+S.sh[c][k]*divOf(k),0);
  if(d>0){S.stats.divs[c]+=d;L(`${NAMES[c]} osztalékot kapott a részvényeiért: +${fmt(d)}.`);transfer(null,c,d);}
 }
-const MEV=[{n:"Olajár-ugrás",k:0,f:1.25},{n:"Bankadó",k:1,f:.8},{n:"Gyógyszer-áttörés",k:2,f:1.25},{n:"Hálózatkiesés",k:3,f:.8},{n:"Gazdasági fellendülés",all:1.1},{n:"Recesszió",all:.9}];
-const CEV=[{n:"Fesztivál",m:2,ic:"🎉"},{n:"Útfelújítás",m:.5,ic:"🚧"},{n:"Turistaáradat",m:1.5,ic:"🧳"}];
-function cityEvent(){
- if(Math.random()<.4){
-  const e=MEV[Math.floor(Math.random()*MEV.length)];
-  S.stp=S.stk.slice();
-  S.stk=S.stk.map((p,k)=>e.all?r5(p*e.all):k===e.k?r5(p*e.f):p);
-  const what=e.all?(e.all>1?"minden árfolyam emelkedik":"minden árfolyam esik"):`${CO[e.k].n} árfolyama ${e.f>1?"emelkedik":"esik"}`;
-  L(`📈 Piaci esemény: ${e.n}, ${what}.`);fx(()=>banner(`📈 ${e.n}`,e.f>1||e.all>1?"#17110e":"#e0644f",1100));
-  return;
+/* piaci hírek: időben korlátozott bérleti díj- és árfolyam-hatások */
+const NEWS_MAX=3,NEWS_LEFT=4;
+const RN=[{h:"Turistaáradat",ic:"🧳",m:1.2},{h:"Nemzetközi fesztivál",ic:"🎉",m:1.25},{h:"Lakásboom",ic:"🏗️",m:1.2},{h:"Útfelújítás",ic:"🚧",m:.8},{h:"Áradás",ic:"🌊",m:.8},{h:"Építési korlátozás",ic:"⛔",m:.8}];
+const SN=[
+ [{h:"Olajár-ugrás: a MOL rekordbevételt jelentett",u:1},{h:"Finomítói leállás a MOL-nál",u:0}],
+ [{h:"Rekord banki profit: az OTP osztalékot emel",u:1},{h:"Bankadó-hír: az OTP árfolyama esik",u:0}],
+ [{h:"Új gyógyszer-engedély a Richternél",u:1},{h:"Gyógyszer-visszahívás a Richternél",u:0}],
+ [{h:"Új 5G-előfizetők: a Telekom erősödik",u:1},{h:"Hálózatkiesés a Telekomnál",u:0}]];
+const SW=[{h:"Gazdasági fellendülés: minden részvény erősödik",u:1},{h:"Recesszió-félelem: a részvények gyengülnek",u:0}];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function newsEvent(){
+ if(S.news.length>=NEWS_MAX)return;
+ let it;
+ if(Math.random()<.5){
+  const used=S.news.filter(n=>n.t==="r").map(n=>n.g);
+  const gs=[...new Set(R.map(i=>T[i].g).filter(g=>g&&g!=="rail"&&G[g]&&!used.includes(g)))];
+  if(!gs.length)return;
+  const g=pick(gs),e=pick(RN);
+  it={t:"r",g,m:e.m,ic:e.ic,h:`${e.h} – ${G[g].n}: bérleti díj ×${e.m}`,left:NEWS_LEFT};
+ }else{
+  const used=S.news.filter(n=>n.t==="s").map(n=>n.k);
+  const ks=[-1,0,1,2,3].filter(k=>!used.includes(k)&&!(k<0&&used.length));
+  if(!ks.length)return;
+  const k=pick(ks),e=k<0?pick(SW):pick(SN[k]),d=e.u?1:-1;
+  const j=k<0?.05:.12,b=k<0?.02:.04;
+  it={t:"s",k,b:d*b,ic:e.u?"▲":"▼",h:e.h,left:NEWS_LEFT};
+  S.stp=S.stk.slice();S.stk=S.stk.map((p,q)=>(k<0||q===k)?r5(p*(1+d*j)):p);
  }
- const gs=[...new Set(R.map(i=>T[i].g).filter(g=>g&&g!=="rail"))];
- const g=gs[Math.floor(Math.random()*gs.length)],e=CEV[Math.floor(Math.random()*CEV.length)];
- S.ev={g,m:e.m,n:e.n,ic:e.ic,left:4};const ev=Object.assign({},S.ev);
- L(`${e.ic} Esemény: ${e.n} (${G[g].n}), a bérleti díj ×${e.m} a következő 4 START-áthaladásig.`);
- fx(()=>eventFx(ev));
+ it.id=(S.nid2=(S.nid2||0)+1);
+ S.news.push(it);
+ L(`📰 Hír: ${it.h}${it.t==="s"?" (árfolyam-hatás "+NEWS_LEFT+" START-áthaladásig)":" ("+NEWS_LEFT+" START-áthaladásig)"}.`);
+ fx(()=>newsFx(it));
+}
+async function newsFx(it){
+ sfx("clang");vnews=S.news.map(n=>Object.assign({},n));newFresh=it.id;applyEv();renderUI();
+ await banner(`📰 ${it.t==="r"?it.ic+" ":(it.ic+" ")}${it.h.split(":")[0].split(" – ")[0]}`,it.t==="s"&&it.b<0?"#e0644f":"#17110e",1300);
+}
+function renderNews(){
+ const e=$("#news");if(!e)return;
+ const src=vnews||[];
+ if(!src.length){e.hidden=true;e.innerHTML="";return;}
+ e.hidden=false;
+ e.innerHTML="<b>📰 Hírek</b>"+src.map(n=>{const up=n.t==="r"?n.m>1:n.b>0;return `<span class="ni ${up?"up":"dn"}${n.id===newFresh?" fresh":""}" title="${n.h}">${n.ic} ${n.h}<em>még ${n.left}</em></span>`;}).join("");
+ newFresh=0;
 }
 function applyEv(){
- tiles.forEach((el,i)=>{const on=vev&&T[i].g===vev.g;el.classList.toggle("evt",!!on);if(on)el.dataset.ev=vev.ic;else delete el.dataset.ev;});
+ tiles.forEach((el,i)=>{const nn=vnews.find(n=>n.t==="r"&&n.g===T[i].g),on=(vev&&T[i].g===vev.g)?vev:nn;el.classList.toggle("evt",!!on);if(on)el.dataset.ev=on.ic;else delete el.dataset.ev;});
 }
 async function eventFx(ev){
  sfx("clang");vev=ev;applyEv();renderUI();
@@ -1558,7 +1598,7 @@ function shStk(c){
  const tv=CO.reduce((a,co,k)=>a+S.sh[c][k]*S.stk[k],0),tc=CO.reduce((a,co,k)=>a+S.cb[c][k],0),tg=tv-tc;
  const gl=(g,b)=>{const col=g>0?"#0d6b3a":g<0?"#c0281c":"#555";return `<b style="color:${col}">${g>0?"+":g<0?"−":""}${fmt(Math.abs(Math.round(g)))}${b>0?` (${g>0?"+":g<0?"−":""}${Math.abs(g/b*100).toFixed(1)}%)`:""}</b>`;};
  return `<div class="sh-h"><span>📈 Tőzsde · pénz: <b>${fmt(S.cash[c])}</b></span><button class="sh-x" data-a="shx">✕</button></div><div class="msg">Portfólió értéke: <b>${fmt(tv)}</b> · bekerülés: ${fmt(Math.round(tc))} · eredmény: ${gl(tg,tc)}</div><div class="ln-i">Osztalék: minden START-áthaladáskor részvényenként az árfolyam 6%-a. Az árfolyam minden START-áthaladáskor mozog, az események is hatnak rá.</div>`
- +CO.map((co,k)=>{const pr=S.stk[k],ch=pr-S.stp[k],n=S.sh[c][k],cost=S.cb[c][k];return `<div class="bld"><span><b class="sw" style="background:${co.c}"></b><b>${co.n}</b> ${pr} <span style="color:${ch>0?"#17110e":ch<0?"#e0644f":"#555"}">${ch>0?"▲":ch<0?"▼":"–"}${Math.abs(ch)}</span><br>nálad: ${n} db · osztalék ${divOf(k)}/db${n?`<br>vételár: ${fmt(Math.round(cost))} (átl. ${Math.round(cost/n)}/db) · érték: ${fmt(n*pr)}<br>nyereség/veszteség: ${gl(n*pr-cost,cost)}`:""}</span><span class="tbtn"><button class="btn red" data-a="ss" data-v="${k}" ${n?"":"disabled"}>Elad</button><button class="btn green" data-a="sb" data-v="${k}" ${S.cash[c]>=pr?"":"disabled"}>Vesz</button></span></div>`;}).join("");
+ +CO.map((co,k)=>{const pr=S.stk[k],ch=pr-S.stp[k],n=S.sh[c][k],cost=S.cb[c][k];return `<div class="bld"><span><b class="sw" style="background:${co.c}"></b><b>${co.n}</b> ${pr} <span style="color:${ch>0?"#17110e":ch<0?"#e0644f":"#555"}">${ch>0?"▲":ch<0?"▼":"–"}${Math.abs(ch)}</span>${(()=>{const nw_=S.news.filter(x=>x.t==="s"&&(x.k===k||x.k<0));return nw_.length?`<br>📰 ${nw_.map(x=>x.ic+" "+x.h+" (még "+x.left+")").join(" · ")}`:"";})()}<br>nálad: ${n} db · osztalék ${divOf(k)}/db${n?`<br>vételár: ${fmt(Math.round(cost))} (átl. ${Math.round(cost/n)}/db) · érték: ${fmt(n*pr)}<br>nyereség/veszteség: ${gl(n*pr-cost,cost)}`:""}</span><span class="tbtn"><button class="btn red" data-a="ss" data-v="${k}" ${n?"":"disabled"}>Elad</button><button class="btn green" data-a="sb" data-v="${k}" ${S.cash[c]>=pr?"":"disabled"}>Vesz</button></span></div>`;}).join("");
 }
 /* árverés */
 function startAuc(){
