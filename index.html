@@ -489,6 +489,23 @@ html[data-lang=en] #sheet::after{content:"Keys: numbers = choose · Q = close"}
 #news .ni em{font-style:normal;opacity:.65;font-size:.9em}
 #news .ni.fresh{animation:nwp 1.6s ease-out 1}
 @keyframes nwp{0%{transform:translateY(-6px);opacity:0}30%{transform:none;opacity:1;background:var(--rd);color:var(--paper)}100%{background:var(--paper);color:var(--ink)}}
+
+/* játékoskártyák: vidám */
+.pp{overflow:visible}
+.pp[data-p="0"]{--tilt:-1.1deg}.pp[data-p="1"]{--tilt:.9deg}.pp[data-p="2"]{--tilt:-.6deg}
+.pp:not(.active){transform:rotate(var(--tilt,0deg)) scale(.97)}
+.pp::before{content:"";position:absolute;left:.5em;right:.5em;top:-.17em;height:.3em;background:var(--pc,var(--rd));border:.1em solid var(--ink);border-radius:.3em;pointer-events:none}
+.pp.active .ppawn{animation:ppwig 1.1s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes ppwig{0%,100%{transform:rotate(0)}20%{transform:rotate(-9deg) translateY(-.15em)}40%{transform:rotate(8deg)}60%{transform:rotate(-5deg) translateY(-.1em)}80%{transform:rotate(3deg)}}
+.pp .mood{position:absolute;right:-.45em;top:-.9em;width:1.9em;height:1.9em;display:grid;place-items:center;font-size:1.05em;line-height:1;background:var(--paper);border:.13em solid var(--ink);border-radius:50%;box-shadow:.12em .12em 0 var(--pc,var(--rd));z-index:3}
+.pp .crown{position:absolute;left:-.35em;top:-1.35em;font-size:1.5em;line-height:1;transform:rotate(-18deg);filter:drop-shadow(.06em .08em 0 var(--ink));animation:crbob 1.6s ease-in-out infinite;z-index:3;pointer-events:none}
+.pp .crown[hidden]{display:none}
+@keyframes crbob{0%,100%{transform:rotate(-18deg) translateY(0)}50%{transform:rotate(-12deg) translateY(-.15em)}}
+.nwbar{height:.55em;margin-top:.3em;background:rgba(23,17,14,.15);border:.1em solid var(--ink);border-radius:.4em;overflow:hidden}
+.nwbar span{display:block;height:100%;width:0;background:repeating-linear-gradient(135deg,var(--pc,var(--rd)) 0 .35em,color-mix(in srgb,var(--pc,var(--rd)) 70%,#fff) .35em .7em);transition:width .8s cubic-bezier(.3,1.4,.5,1)}
+.pp.active .billm{animation:pbill 2.2s ease-in-out infinite}
+@keyframes pbill{0%,100%{transform:none}50%{transform:scale(1.025)}}
+.pp.dead .crown,.pp.dead .nwbar{display:none}
 </style>
 </head>
 <body>
@@ -827,7 +844,7 @@ function buildBoard(){
  b.querySelectorAll(".tile").forEach(e=>{tiles[+e.dataset.i]=e;e.onclick=()=>inspect(+e.dataset.i);});
  [0,1,2].forEach(p=>{const e=document.createElement("div");e.className="tk idle";e.innerHTML='<div class="pw"></div>';$("#tokens").appendChild(e);tok[p]=e;});
  const pl=$("#players");
- pl.innerHTML=[0,1,2].map(p=>`<div class="pp" data-p="${p}"${p===2?" hidden":""}><button class="ppawn" type="button" title="Bábu színe"></button><div class="pinfo"><div class="pname"></div><div class="billm"><span class="cash">0</span><span class="nwv" title="Nettó vagyon"></span></div><div class="chips"></div><div class="lns" data-a="lmy"></div></div></div>`).join("");
+ pl.innerHTML=[0,1,2].map(p=>`<div class="pp" data-p="${p}"${p===2?" hidden":""}><span class="crown" hidden title="Vezet">👑</span><span class="mood"></span><button class="ppawn" type="button" title="Bábu színe"></button><div class="pinfo"><div class="pname"></div><div class="billm"><span class="cash">0</span><span class="nwv" title="Nettó vagyon"></span></div><div class="nwbar" title="Nettó vagyon aránya"><span></span></div><div class="chips"></div><div class="lns" data-a="lmy"></div></div></div>`).join("");
  [0,1,2].forEach(p=>{panelEl[p]=pl.children[p];cashEl[p]=pl.children[p].querySelector(".cash");pl.children[p].querySelector(".ppawn").onclick=()=>cyclePawn(p);});
 }
 function layout(st){
@@ -893,11 +910,18 @@ function syncAll(){
  else if(!deedPinned)hideDeed();
  if(S.phase==="prize"&&S.over===null)showWheel();else hideWheel();
 }
+const moodT={};
+function moodFlash(p,m){moodT[p]={m,u:Date.now()+2600};setTimeout(()=>{try{renderUI();}catch(e){}},2700);}
 function renderUI(){
  const c=S.cur;
- plVis();PI().forEach(p=>{
+ plVis();const alive=PI().filter(q=>!dead(q)),nws={};PI().forEach(q=>{nws[q]=nwb(q);});const tot=alive.reduce((a,q)=>a+Math.max(0,nws[q]),0)||1,top=Math.max(...alive.map(q=>nws[q])),lead=alive.length>1&&alive.filter(q=>nws[q]===top).length===1&&S.over===null?alive.find(q=>nws[q]===top):-1;
+ PI().forEach(p=>{
   const e=panelEl[p];e.classList.toggle("active",c===p&&S.over===null&&!dead(p));e.classList.toggle("dead",dead(p));
-  e.querySelector(".nwv").textContent="("+fmt(nwb(p))+")";
+  e.querySelector(".nwv").textContent="("+fmt(nws[p])+")";
+  const bar=e.querySelector(".nwbar span");bar.style.width=(dead(p)?0:Math.max(3,Math.round(Math.max(0,nws[p])/tot*100)))+"%";
+  e.querySelector(".crown").hidden=lead!==p;
+  const mf=moodT[p]&&moodT[p].u>Date.now()?moodT[p].m:null,mood=dead(p)?"💀":mf||(vjail[p]?"😤":S.cash[p]<150?"😰":lead===p?"😎":alive.length>1&&nws[p]===Math.min(...alive.map(q=>nws[q]))&&nws[p]<top?"😟":"🙂");
+  const me=e.querySelector(".mood");if(me.textContent!==mood){me.textContent=mood;if(!RM()&&me.animate)me.animate([{transform:"scale(.3) rotate(-30deg)"},{transform:"scale(1.4) rotate(12deg)"},{transform:"none"}],{duration:420,easing:"ease-out"});}
   e.querySelector(".pname").innerHTML=`${NAMES[p]}${dead(p)?' <span class="pstate">💀 kiesett</span>':""}${vjail[p]?' <span class="pstate">🔒 börtönben</span>':""}${vjfc[p]?` <span title="Börtönkártya">🛡${vjfc[p]>1?"×"+vjfc[p]:""}</span>`:""}`;
   const own=T.map((t,i)=>i).filter(i=>isOwn(i)&&vown[i]===p);
   e.querySelector(".chips").innerHTML=own.map(i=>`<i class="${pledge(i)?"pl":""}" title="${T[i].n}${pledge(i)?` 🔒 zálog, LTV ${pct(expo(i)/val(i))}%`:""}" style="background:${G[T[i].g].c}">${vlvl[i]||""}</i>`).join("");
@@ -1012,7 +1036,7 @@ function tweenCash(p,to){
  const el=cashEl[p],from=vcash[p],id=++twId[p];vcash[p]=to;
  const bm=el.parentElement;bm.classList.remove("up","down");
  if(from===to){el.textContent=fmt(to);return;}
- void bm.offsetWidth;bm.classList.add(to>from?"up":"down");
+ void bm.offsetWidth;bm.classList.add(to>from?"up":"down");if(Math.abs(to-from)>=40)moodFlash(p,to>from?"🤑":"😖");
  if(RM()){el.textContent=fmt(to);return;}
  const t0=performance.now(),dur=Math.min(1200,450+Math.abs(to-from)*3);
  (function step(now){
@@ -1949,7 +1973,7 @@ const RX=[
 [/^Zálog \((.+)\)$/,"Collateral ($1)"],
 [/^Ezen a mezőn még legfeljebb (.+) vehető fel/,"At most $1 can still be borrowed on this field"],
 ];
-const EX={"Nettó vagyon":"Net worth","Pénz":"Cash","Portfólió":"Portfolio","Bekerülés":"Cost","Eredmény":"Result","ár":"price","kör":"turn","Kör":"Turn","ház":"house","Ház":"House","Bank":"Bank","Fix":"Fixed","Változó":"Variable","Max.":"Max.","Most":"Now","kész":"done","Elad":"Sell","dönt":"decides","Vesz":"Buy","Passz":"Pass","Játékos":"Player","adó":"tax","bérlet":"rent","bírság":"fine","ajándék":"gift","javítás":"repairs","kártya":"card","hitelrészlet":"instalment","vasút":"railway","zálog":"collateral","MEZŐ":"FIELD","Ajánlat":"Offer","Zálog":"Collateral","Összeg":"Amount","Tábla":"Board","Enter":"Enter","Escape":"Esc"};
+const EX={"Vezet":"Leading","Nettó vagyon aránya":"Share of total net worth","Nettó vagyon":"Net worth","Pénz":"Cash","Portfólió":"Portfolio","Bekerülés":"Cost","Eredmény":"Result","ár":"price","kör":"turn","Kör":"Turn","ház":"house","Ház":"House","Bank":"Bank","Fix":"Fixed","Változó":"Variable","Max.":"Max.","Most":"Now","kész":"done","Elad":"Sell","dönt":"decides","Vesz":"Buy","Passz":"Pass","Játékos":"Player","adó":"tax","bérlet":"rent","bírság":"fine","ajándék":"gift","javítás":"repairs","kártya":"card","hitelrészlet":"instalment","vasút":"railway","zálog":"collateral","MEZŐ":"FIELD","Ajánlat":"Offer","Zálog":"Collateral","Összeg":"Amount","Tábla":"Board","Enter":"Enter","Escape":"Esc"};
 const FR=[
 ["árfolyama emelkedik","price rises"],["árfolyama esik","price falls"],["(szint","(level"],
 ["2× érték","2× value"],[" · érték "," · value "],[" · szabad "," · free "],["/3, bérlet","/3, rent"],["(szint ","(level "],
