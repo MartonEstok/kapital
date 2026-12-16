@@ -467,6 +467,7 @@ html[data-lang=en] #sheet::after{content:"Keys: numbers = choose · Q = close"}
  #boardwrap>#players{top:calc(var(--fr) + var(--iw)/var(--n) + (var(--iw)*(var(--n) - 2)/var(--n))*.6);height:calc((var(--iw)*(var(--n) - 2)/var(--n))*.3)}
 }
 .pp[hidden]{display:none!important}
+.lnbal{display:flex;flex-wrap:wrap;gap:.2em 1.2em;justify-content:space-between;background:var(--ink);color:var(--paper);border-radius:.3em;padding:.35em .6em;font-family:var(--cond);margin-bottom:.4em}.lnbal b{color:#fff;font-weight:700}
 .billm,.sum,.ft,.tp,.tax-a,.df .price{font-family:var(--cond)!important;font-weight:600;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em}
 .billm{font-weight:700}
 #players.n3 .pname{line-height:1.35;padding-top:.12em}
@@ -1421,16 +1422,22 @@ function ltvInfo(coll,amt,sur){
  const v=val(coll),e=expo(coll),n=e+amt;
  return `<div class="lt"><span>🔒 Zálog (LTV)</span><span>${pct(e/v)}% → <b style="color:${n>v?"#e0644f":"#17110e"}">${pct(n/v)}%</b>${sur!=null?(sur?` · +${sur} pont`:""):""}</span></div>${ltvBar(coll,amt)}`;
 }
+function balInfo(p,delta){
+ const i=R[S.pos[p]],t=T[i],cash=S.cash[p];
+ const after=delta==null?"":` → <b>${fmt(cash+delta)}</b>`;
+ const fld=isOwn(i)?`Mező ára: <b>${fmt(t.p)}</b> (${t.n})`:`Mező: ${t.n}, nincs ára`;
+ return `<div class="lnbal"><span>Egyenleg: <b>${fmt(cash)}</b>${after}</span><span>${fld}</span></div>`;
+}
 function pvBank(p,resc){
  const f=S.lf,amt=Math.round(+f.amt||0),coll=+f.coll;
- if(!(coll>=0)||S.own[coll]!==p)return{ok:false,html:"Nincs szabad zálog."};
+ if(!(coll>=0)||S.own[coll]!==p)return{ok:false,html:balInfo(p,null)+"Nincs szabad zálog."};
  const rm=room(coll),v=val(coll),sur=surOf(coll,amt);
  const term=resc?3:+f.term,vr=resc?false:!+f.fix,mode=resc?"ann":f.mode;
  const base=resc?S.rate+5:S.rate+2;
  const l=mk({borrower:p,principal:amt,bal:amt,rate:base+sur,mar:sur,vr,term,left:term,mode,coll},0);
  const d=inst(l),tot=sim(l);let msg="";
  if(amt>rm)msg=`Ezen a mezőn még legfeljebb ${fmt(rm)} vehető fel (az érték 2-szerese: ${fmt(2*v)}).`;else if(amt<10)msg="Legalább 10 kell.";
- return{ok:bankOk(p,amt,coll),html:`<div class="big">${mode==="io"?`Kamat <b>${fmt(d.int)}</b> / kör, a végén +${fmt(amt)}`:`Részlet: <b>${fmt(d.pay)}</b> / kör`}</div><div class="sub">Összesen ≈ ${fmt(tot)} · kamat ≈ ${fmt(tot-amt)}</div><div class="sub">${lrate(l)}%${vr?" változó":" fix"} · ${term} kör${resc?" · mentőhitel":!vr?" · korai törlesztés 2%":""}</div>${ltvInfo(coll,amt,sur)}${sur?`<div class="sub">⚠ 100% LTV fölött nemfizetéskor a mező elvész.</div>`:""}${msg?`<div><b style="color:#e0644f">${msg}</b></div>`:""}`};
+ return{ok:bankOk(p,amt,coll),html:`${balInfo(p,bankOk(p,amt,coll)?amt:0)}<div class="big">${mode==="io"?`Kamat <b>${fmt(d.int)}</b> / kör, a végén +${fmt(amt)}`:`Részlet: <b>${fmt(d.pay)}</b> / kör`}</div><div class="sub">Összesen ≈ ${fmt(tot)} · kamat ≈ ${fmt(tot-amt)}</div><div class="sub">${lrate(l)}%${vr?" változó":" fix"} · ${term} kör${resc?" · mentőhitel":!vr?" · korai törlesztés 2%":""}</div>${ltvInfo(coll,amt,sur)}${sur?`<div class="sub">⚠ 100% LTV fölött nemfizetéskor a mező elvész.</div>`:""}${msg?`<div><b style="color:#e0644f">${msg}</b></div>`:""}`};
 }
 function plParties(){
  const f=S.lf;if(f.kind==="rask"){const b=S.debts[0].from;return[b,1-b];}
@@ -1439,12 +1446,12 @@ function plParties(){
 function pvPl(){
  const f=S.lf,[b,lender]=plParties(),amt=Math.round(+f.amt||0),rate=+f.rate||0,term=+f.term,coll=+f.coll;
  const l=mk({type:"player",borrower:b,lender,principal:amt,bal:amt,rate,term,left:term,mode:f.mode,coll},0);
- const d=inst(l),tot=sim(l);let msg="";
+ const d=inst(l),tot=sim(l),vw=f.kind==="rask"?b:S.cur;let msg="";
  if(S.cash[lender]<amt)msg=lender===S.cur?"Nincs ennyi pénzed.":`${NAMES[lender]}-nek most nincs ennyi pénze.`;
  if(!free(b).length)msg="Nincs szabad zálogként használható mező.";
  else if(coll>=0&&amt>room(coll))msg=`Ezen a mezőn még legfeljebb ${fmt(room(coll))} vehető fel (az érték 2-szerese).`;
  const n={borrower:b,amt,rate,coll};
- return{ok:lnValid(n)&&!(lender===S.cur&&S.cash[lender]<amt),html:`<b>${rate}%</b> / kör · ${term} kör<br>${coll>=0&&S.own[coll]===b?ltvInfo(coll,amt,null):""}${f.mode==="io"?`Kamat ${fmt(d.int)} / kör, a végén +${fmt(amt)} egyben`:`Részlet: <b>${fmt(d.pay)}</b> / kör`} · összesen ≈ ${fmt(tot)}<br>A kamat ${NAMES[lender]}-nek jár. Nem fizetés esetén a zálog az övé.${msg?`<br><b style="color:#e0644f">${msg}</b>`:""}`};
+ return{ok:lnValid(n)&&!(lender===S.cur&&S.cash[lender]<amt),html:`${balInfo(vw,vw===b?amt:-amt)}<b>${rate}%</b> / kör · ${term} kör<br>${coll>=0&&S.own[coll]===b?ltvInfo(coll,amt,null):""}${f.mode==="io"?`Kamat ${fmt(d.int)} / kör, a végén +${fmt(amt)} egyben`:`Részlet: <b>${fmt(d.pay)}</b> / kör`} · összesen ≈ ${fmt(tot)}<br>A kamat ${NAMES[lender]}-nek jár. Nem fizetés esetén a zálog az övé.${msg?`<br><b style="color:#e0644f">${msg}</b>`:""}`};
 }
 function pvFor(){
  const f=S.lf;if(!f)return null;
@@ -1465,7 +1472,7 @@ function shLoan(c){
  let h=`<div class="sh-h">🏦 Hitel · ${NAMES[c]}<button class="sh-x" data-a="lx">✕</button></div>`+seg("tab",[["bank","Bank"],["pl","Játékos"],["my","Hiteleim"]],f.tab);
  if(f.tab==="bank"){
   const fr=free(c);
-  if(!fr.length)return h+`<div class="msg">Nincs olyan meződ, amire még felvehető hitel (nincs mező, vagy mind a 2-szeres értékig terhelt).</div>`;
+  if(!fr.length)return h+balInfo(c,null)+`<div class="msg">Nincs olyan meződ, amire még felvehető hitel (nincs mező, vagy mind a 2-szeres értékig terhelt).</div>`;
   const cs=collSel(fr,f),mx=room(+f.coll);f.amt=Math.max(10,Math.min(+f.amt||10,mx));
   h+=`<div class="ln-i">Max. <b>2× érték</b> · pótlék 100% fölött +3, 150% fölött +6 pont · bankkamat <b>${S.rate}%</b></div><div class="frm">`
    +row("Zálog",cs)+row("Összeg",num("amt",f.amt,10,mx,10))
@@ -1969,6 +1976,11 @@ function preTr(s){
  if(AIDESC[s])return AIDESC[s];
  const R=_pre||(_pre=[
   [/^(\d+)\. játékos neve$/,"Name of player $1"],
+  [/^⚠ (\d+)% LTV fölött nemfizetéskor a mező elvész\.$/,"⚠ Over $1% LTV the field is lost if unpaid."],
+  [/^(.+) hitelei$/,"$1's loans"],
+  [/^(.+) dönt( · nincs szabad zálog)?$/,(m,a,b)=>`${a} decides${b?" · no free collateral":""}`],
+  [/^(.+): fizetendő (.+) \((.+?)(?:, (.+) kapja)?\)\. Pénzed (.+), hiányzik$/,(m,a,n,w,t,c)=>`${a}: ${n} due (${w}${t?", goes to "+t:""}). Your cash: ${c}, short by`],
+  [/^\. Add át a készüléket (.+)-(?:nek|nak)\.$/,". Pass the device to $1."],
   [/^még (\d+)$/,"$1 left"],
   [new RegExp("^("+TNR()+") (.+) tulajdona, bérleti díj: (.+)\\.$"),"$1 is owned by $2, rent: $3."],
   [/^Nyereményjáték: (.+) ingyen (.+) részvényt kapott \((.+)\)\.$/,"Prize game: $1 got a free $2 share ($3)."],
@@ -2013,9 +2025,9 @@ FR.push(
 ["🤖 A gép kilépett a játékból, a mezői a bankhoz kerültek.","🤖 The computer left the game; its fields went back to the bank."],["GÉP CSATLAKOZOTT","COMPUTER JOINED"],
 ["Gratulálok, a többi játékos csődbe ment vagy kiesett.","Congratulations, the other players went bankrupt or dropped out."],
 ["Menj a börtönbe!","Go to jail!"],["vasút)","railways)"],["ZSÁKMÁNY","LOOT"],["tőle","from them"],["RÉSZVÉNY","SHARE"],["HÁZ","HOUSE"],
-["🔒 börtönben","🔒 in jail"],["Börtönkártya","Jail card"],["Bábu színe","Pawn colour"],["+ ház ","+ house "],["Ház eladása +","Sell house +"],["tartozás / érték","debt / value"],
+["🔒 börtönben","🔒 in jail"],["Börtönkártya","Jail card"],["Bábu színe","Pawn colour"],["+ ház ","+ house "],["Ház eladása +","Sell house +"],["/ érték ","/ value "],
 ["(ha senki más nem licitál)","(if nobody else bids)"],
-["(még ","(left "]
+["(még ","(left "],["Egyenleg:","Balance:"],["bérlet","rent"],["kamat ≈","interest ≈"],[" pont"," pt"],["csak kamat","interest only"],["kamat ","interest "],["változó","variable"],["annuitás","annuity"],["zálog:","collateral:"],["mentőhitel","rescue loan"],["/kör","/turn"],[" hitel "," loan(s) "],["nincs szabad zálog","no free collateral"],["részvény: árfolyamon","share: market price"],["Nincs eladható meződ, házad vagy részvényed.","You have no field, house or share to sell."],["Mező ára:","Field price:"],["nincs ára","no price"],["Mező:","Field:"]
 );
 FR.sort((a,b)=>b[0].length-a[0].length);
 const rev=new Map(),orig=new WeakMap();
