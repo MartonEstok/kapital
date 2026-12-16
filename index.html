@@ -308,7 +308,7 @@ body::before{opacity:1;background:repeating-linear-gradient(135deg,transparent 0
 .hs svg path{fill:var(--rd);stroke:var(--ink)}
 .stamp{background:var(--paper);font-family:var(--slab);border:calc(var(--t)*.4) double var(--oc,#000);transform:rotate(-8deg)}
 .tile.owned{box-shadow:inset 0 0 0 calc(var(--t)*.5) var(--oc)}
-.tile.owned::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border:calc(var(--t)*1.15) solid var(--oc);background:color-mix(in srgb,var(--oc) 20%,transparent);box-shadow:inset 0 0 0 calc(var(--t)*.22) var(--ink),0 0 0 calc(var(--t)*.22) var(--ink)}
+.tile.owned::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;border:calc(var(--t)*.4) solid var(--oc);background:linear-gradient(225deg,var(--oc) 0 17%,transparent 17.5%),color-mix(in srgb,var(--oc) 11%,transparent);box-shadow:inset 0 0 0 calc(var(--t)*.14) var(--ink)}
 .tile.fresh{box-shadow:inset 0 0 0 calc(var(--t)*.7) var(--rd),0 0 calc(var(--u)*2) var(--rd)}
 .cog{display:block;width:calc(var(--t)*5);height:calc(var(--t)*5);color:var(--ink)}
 .cog.q{font-size:0;margin:0 auto}
@@ -895,7 +895,14 @@ function renderSheet(c){
   const list=buildList(c);sig="b:"+c+":"+list.join(",");
   h=`<div class="sh-h"><span>🏠 Építkezés · pénz: <b id="bcash">${fmt(S.cash[c])}</b></span><button class="sh-x" data-a="shx">✕</button></div>`+(list.length?list.map(i=>`<div class="bld" data-bi="${i}">${bldRow(i,c)}</div>`).join("")+`<div class="ln-i">Vasút mezőkre nem építhető ház. Gyorsan többször is koppinthatsz.</div>`:"<div>Építeni egy teljes színcsoport birtokában lehet.</div>");
  }
- if(!h){sh.hidden=true;sh.innerHTML="";sh.dataset.sig="";return;}
+ if(!h){
+  sheetWant=false;if(sh.hidden||sh._cl)return;
+  if(RM()||!sh.animate){sh.hidden=true;sh.innerHTML="";sh.dataset.sig="";return;}
+  sh._cl=sh.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(10px) scale(.97)"}],{duration:170,easing:"ease-in",fill:"forwards"});
+  sh._cl.finished.then(()=>{sh._cl.cancel();sh._cl=null;if(!sheetWant){sh.hidden=true;sh.innerHTML="";sh.dataset.sig="";}}).catch(()=>{});
+  return;
+ }
+ sheetWant=true;if(sh._cl){sh._cl.cancel();sh._cl=null;sh.hidden=true;sh.dataset.sig="";}
  if(sig&&!sh.hidden&&sh.dataset.sig===sig){patchBuild(c);return;}
  sh.dataset.sig=sig;
  const keep=sh.hidden?null:sh.scrollTop;
@@ -1007,21 +1014,28 @@ function sparkle(i){
   if(SPK.length)requestAnimationFrame(f);else{ctx.clearRect(0,0,innerWidth,innerHeight);spkRun=false;}
  })();
 }
+let sheetWant=false;
+function sellBtn(i){
+ const w=sellWho();if(w==null||S.own[i]!==w)return"";
+ if(S.lvl[i]>0)return`<br><button class="btn orange sellb" data-a="sh" data-v="${i}">Ház eladása +${Math.round(Math.round(T[i].p/2)/2)}</button>`;
+ if(pledge(i))return"";
+ return`<br><button class="btn orange sellb" data-a="sp" data-v="${i}">Eladom a banknak +${Math.round(T[i].p/2)}</button>`;
+}
 function showDeed(i){
  deedI=i;const t=T[i],g=G[t.g],own=S.own[i];
  let rows,head;
  if(t.k==="r"){const n=own!=null?railCount(own):0;rows=RAIL.map((v,k)=>[`${k+1} vasút birtokában`,v,n===k+1]);head="TULAJDONI LAP · VASÚT";}
  else{const b=base(i);rows=[["Telek bérlete",b],["Teljes színcsoporttal",2*b],["1 házzal",3*b],["2 házzal",6*b],["3 házzal",10*b]].map(r=>[...r,false]);head=`TULAJDONI LAP · ${g.n.toUpperCase()}`;}
  const ex=expo(i);
- $("#deedov").innerHTML=`<div class="deed"><div class="dh" style="background:${g.c};color:${g.t}"><small>${head}</small><b>${t.n}</b></div>${rows.map(r=>`<div class="dr${r[2]?" hl":""}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}<div class="df"><span class="price">Ár: ${t.p}</span>${t.k==="r"?"Házzal nem építhető be":`Ház ára: ${Math.round(t.p/2)}`}${own!=null?`<br><b style="color:${pcol(own).c}">Tulajdonos: ${NAMES[own]}</b>`:""}${ex?`<br>🔒 Zálog: tartozás ${fmt(ex)} / érték ${fmt(val(i))} (LTV ${pct(ex/val(i))}%)`:""}</div></div>`;
+ $("#deedov").innerHTML=`<div class="deed"><div class="dh" style="background:${g.c};color:${g.t}"><small>${head}</small><b>${t.n}</b></div>${rows.map(r=>`<div class="dr${r[2]?" hl":""}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("")}<div class="df"><span class="price">Ár: ${t.p}</span>${t.k==="r"?"Házzal nem építhető be":`Ház ára: ${Math.round(t.p/2)}`}${own!=null?`<br><b style="color:${pcol(own).c}">Tulajdonos: ${NAMES[own]}</b>`:""}${sellBtn(i)}${ex?`<br>🔒 Zálog: tartozás ${fmt(ex)} / érték ${fmt(val(i))} (LTV ${pct(ex/val(i))}%)`:""}</div></div>`;
  $("#deedov").firstChild.onclick=()=>{deedPinned=false;if(S.phase==="buy"&&deedI!==curId()&&!busy)showDeed(curId());else if(S.phase!=="buy")hideDeed();};
 }
-function hideDeed(){deedI=null;deedPinned=false;const o=$("#deedov");if(o)o.innerHTML="";}
+function hideDeed(){deedI=null;deedPinned=false;const o=$("#deedov");if(!o)return;const d=o.firstChild;if(!d||RM()||!d.animate){o.innerHTML="";return;}d.style.pointerEvents="none";d.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(8px) scale(.95)"}],{duration:170,easing:"ease-in",fill:"forwards"}).finished.then(()=>{if(deedI===null&&o.firstChild===d)o.innerHTML="";}).catch(()=>{});}
 function inspect(i){
  if(!isOwn(i))return;
  if(deedI===i&&deedPinned){hideDeed();if(S.phase==="buy"&&!busy)showDeed(curId());return;}
  showDeed(i);deedPinned=true;sfx("click");
- clearTimeout(inspect.t);inspect.t=setTimeout(()=>{if(deedPinned&&deedI===i){deedPinned=false;if(S.phase==="buy"&&!busy)showDeed(curId());else hideDeed();}},4500);
+ clearTimeout(inspect.t);inspect.t=setTimeout(()=>{if(deedPinned&&deedI===i){deedPinned=false;if(S.phase==="buy"&&!busy)showDeed(curId());else hideDeed();}},6500);
 }
 async function deedSlam(i,c){
  if(deedI!==i)showDeed(i);
@@ -1307,15 +1321,21 @@ function lnCounter(){
  S.ln=m;L(`${NAMES[m.by]} ellenajánlata: ${fmt(m.amt)}, ${m.rate}%, ${m.term} kör, zálog: ${T[m.coll].n}.`);commit();
 }
 /* ---- eladás a banknak ---- */
+const sellWho=()=>{const d=S.debts[0];if(busy||S.ln||S.over!==null)return null;if(d)return d.from;if(S.deal||S.auc||S.lsh||S.form)return null;return S.cur;};
 function sellHouse(i){
- const d=S.debts[0];if(!d||busy||S.ln)return;const p=d.from;if(S.own[i]!==p||S.lvl[i]<1)return;
+ const p=sellWho();if(p==null||S.own[i]!==p||S.lvl[i]<1)return;
  const v=Math.round(Math.round(T[i].p/2)/2);S.lvl[i]--;transfer(null,p,v);
- L(`${NAMES[p]} eladott egy házat a banknak: ${T[i].n} (+${v}).`);fx(()=>syncTiles(true));settle();commit();
+ L(`${NAMES[p]} eladott egy házat a banknak: ${T[i].n} (+${v}).`);fx(()=>syncTiles(true));hideDeed();if(S.debts.length)settle();commit();
 }
 function sellProp(i){
- const d=S.debts[0];if(!d||busy||S.ln)return;const p=d.from;if(S.own[i]!==p||S.lvl[i]>0||pledge(i))return;
+ const p=sellWho();if(p==null||S.own[i]!==p||S.lvl[i]>0||pledge(i))return;
  const v=Math.round(T[i].p/2);S.own[i]=null;transfer(null,p,v);
- L(`${NAMES[p]} eladta a banknak: ${T[i].n} (+${v}).`);fx(()=>syncTiles(true));settle();commit();
+ L(`${NAMES[p]} eladta a banknak: ${T[i].n} (+${v}).`);fx(()=>syncTiles(true));hideDeed();if(S.debts.length)settle();commit();
+}
+function sellShare(k){
+ const d=S.debts[0];if(!d||busy||S.ln)return;const p=d.from;if(S.sh[p][k]<1)return;
+ const pr=S.stk[k];S.cb[p][k]-=S.cb[p][k]/S.sh[p][k];S.sh[p][k]--;if(!S.sh[p][k])S.cb[p][k]=0;transfer(null,p,pr);
+ L(`${NAMES[p]} eladott 1 db ${CO[k].n} részvényt (+${pr}).`);settle();commit();
 }
 
 /* ---- űrlapok ---- */
@@ -1436,7 +1456,7 @@ function shRescue(){
   const fr=free(p).length,av=availOf(p);
   h+=`<div class="rs"><button class="btn teal" data-a="rv" data-v="bank" ${busy?"disabled":""}>🏦 Mentőhitel a banktól<small>${S.rate+5}% fix, 3 kör · szabad keret ${fmt(av)}${fr?"":" · nincs szabad zálog"}</small></button>
   <button class="btn blue" data-a="rv" data-v="ask" ${busy?"disabled":""}>🤝 Kölcsön a másiktól<small>${NAMES[1-p]} dönt${fr?"":" · nincs szabad zálog"}</small></button>
-  <button class="btn orange" data-a="rv" data-v="sell" ${busy?"disabled":""}>🏚️ Eladás a banknak<small>ház: negyed ár, mező: fél ár</small></button>
+  <button class="btn orange" data-a="rv" data-v="sell" ${busy?"disabled":""}>🏚️ Eladás a banknak<small>ház: negyed ár, mező: fél ár, részvény: árfolyamon</small></button>
   <button class="btn red" data-a="gu" ${busy?"disabled":""}>${lo&&lo.coll!=null?`Nem fizetek: ${T[lo.coll].n} elvész`:"Csőd: feladom"}</button></div>`;
  }else{
   h+=`<button class="btn grey back" data-a="rv" data-v="main">← vissza</button>`;
@@ -1453,7 +1473,8 @@ function shRescue(){
     if(pledge(i))return`<div class="bld"><span>${T[i].n}: 🔒 zálogban</span></div>`;
     any=true;return`<div class="bld"><span>${T[i].n}</span><button class="btn orange" data-a="sp" data-v="${i}">Eladom +${Math.round(T[i].p/2)}</button></div>`;
    }).join("");
-   if(!any)h+=`<div class="msg">Nincs eladható meződ vagy házad.</div>`;
+   h+=CO.map((co,k)=>{const n=S.sh[p][k];if(!n)return"";any=true;const pr=S.stk[k];return`<div class="bld"><span><b class="sw" style="background:${co.c}"></b>${co.n}: ${n} db részvény (${pr}/db)</span><button class="btn orange" data-a="sst" data-v="${k}">Eladok 1 db +${pr}</button></div>`;}).join("");
+   if(!any)h+=`<div class="msg">Nincs eladható meződ, házad vagy részvényed.</div>`;
   }
  }
  return h;
@@ -1574,7 +1595,7 @@ document.addEventListener("click",e=>{
  const a=bt.dataset.a;
  ({go:startGame,roll,buy,pass,end,spin,new:()=>init(true),winx:()=>{$("#win").hidden=true;},
   bld:()=>{if(blk())return;S.build=!S.build;S.form=false;S.lsh=false;S.shs=false;renderUI();},deal:openForm,shx:()=>{S.form=false;S.build=false;S.shs=false;renderUI();},stk:openStk,sb:()=>trade(+bt.dataset.v,1),ss:()=>trade(+bt.dataset.v,-1),ab:()=>aucBid(+bt.dataset.v),ap:aucPass,st:()=>renderWin(true),stb:()=>renderWin(false),
-  offer:sendOffer,acc:accept,rej:reject,cnt:counter,loan:()=>openLoan("bank"),lmy:()=>openLoan("my"),lx:()=>{S.lsh=false;renderUI();},bk:doBank,pls:()=>sendLn(false),rask:()=>sendLn(true),rbk:doRBank,rv:()=>rvGo(bt.dataset.v),gu:giveUp,sh:()=>sellHouse(+bt.dataset.v),sp:()=>sellProp(+bt.dataset.v),rp:()=>repay(+bt.dataset.v),lna:lnAccept,lnr:lnReject,lnc:lnCounter}[a]||(()=>{}))();
+  offer:sendOffer,acc:accept,rej:reject,cnt:counter,loan:()=>openLoan("bank"),lmy:()=>openLoan("my"),lx:()=>{S.lsh=false;renderUI();},bk:doBank,pls:()=>sendLn(false),rask:()=>sendLn(true),rbk:doRBank,rv:()=>rvGo(bt.dataset.v),gu:giveUp,sh:()=>sellHouse(+bt.dataset.v),sst:()=>sellShare(+bt.dataset.v),sp:()=>sellProp(+bt.dataset.v),rp:()=>repay(+bt.dataset.v),lna:lnAccept,lnr:lnReject,lnc:lnCounter}[a]||(()=>{}))();
 });
 document.addEventListener("keydown",e=>{
  const el=document.activeElement,tg=el&&el.tagName;
